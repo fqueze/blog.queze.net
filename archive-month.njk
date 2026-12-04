@@ -16,7 +16,7 @@ permalink: "{{ month.path | htmlFile }}"
   title="{{ month.next.label }}" />
 {% endif %}{% if month.prev %}  <link rel="prev" href="{{ month.prev.path }}"
   title="{{ month.prev.label }}" />
-{% endif %}  <link rel="alternate" type="application/atom+xml" title="Atom 1.0" href="/feed/atom" />
+{% endif %}  <link rel="alternate" type="application/atom+xml" title="Atom 1.0" href="/feed/atom.xml" />
 {% endblock %}
 {% block bodyClass %}dc-archive-month{% endblock %}
 {% block content %}

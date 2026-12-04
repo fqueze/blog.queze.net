@@ -1,11 +1,12 @@
 ---
 pagination:
-  data: collections.blog.feeds
+  data: collections.blog.feedFiles
   size: 1
-  alias: feed
-permalink: "{{ feed.path | decodeURI }}/rss2"
+  alias: file
+permalink: "{{ file.feed.path | decodeURI }}/rss2{{ '.rss' if file.ext }}"
 eleventyAllowMissingExtension: true
 ---
+{%- set feed = file.feed -%}
 <?xml version="1.0" encoding="utf-8"?><?xml-stylesheet title="XSL formatting" type="text/xsl" href="/feed/rss2.xsl" ?>
 <rss version="2.0"
   xmlns:dc="http://purl.org/dc/elements/1.1/"
@@ -14,7 +15,7 @@ eleventyAllowMissingExtension: true
 <channel>
   <title>{{ site.name | xml | safe }}{{ feed.subtitle | xml | safe }}</title>
   <link>{{ site.url }}/</link>
-  <atom:link href="{{ site.url }}{{ feed.path }}/rss2" rel="self" type="application/rss+xml"/>
+  <atom:link href="{{ site.url }}{{ feed.path }}/rss2.rss" rel="self" type="application/rss+xml"/>
   <description>{{ site.description | xml | safe }}</description>
   <language>{{ site.lang }}</language>
   <pubDate>{{ collections.blog.updatedRfc822 }}</pubDate>

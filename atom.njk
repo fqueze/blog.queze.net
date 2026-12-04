@@ -1,11 +1,12 @@
 ---
 pagination:
-  data: collections.blog.feeds
+  data: collections.blog.feedFiles
   size: 1
-  alias: feed
-permalink: "{{ feed.path | decodeURI }}/atom"
+  alias: file
+permalink: "{{ file.feed.path | decodeURI }}/atom{{ '.xml' if file.ext }}"
 eleventyAllowMissingExtension: true
 ---
+{%- set feed = file.feed -%}
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
   xmlns:dc="http://purl.org/dc/elements/1.1/"
@@ -13,7 +14,7 @@ eleventyAllowMissingExtension: true
 
   <title type="html">{{ site.name | xml | safe }}{{ feed.subtitle | xml | safe }}</title>
   <subtitle type="html">{{ site.description | xml | safe }}</subtitle>
-  <link href="{{ site.url }}{{ feed.path }}/atom" rel="self" type="application/atom+xml"/>
+  <link href="{{ site.url }}{{ feed.path }}/atom.xml" rel="self" type="application/atom+xml"/>
   <link href="{{ site.url }}/" rel="alternate" type="text/html"
   title="{{ site.description | xml | safe }}"/>
   <updated>{{ collections.blog.updated }}</updated>
