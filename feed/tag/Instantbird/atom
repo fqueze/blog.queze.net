@@ -5,7 +5,7 @@
 
   <title type="html">Florian Quèze - Tag - Instantbird</title>
   <subtitle type="html">Florian Quèze's blog, talking about Mozilla, Instantbird, Summer of Code, Ami 6 cars, ...</subtitle>
-  <link href="http://blog.queze.net/feed/tag/Instantbird/atom" rel="self" type="application/atom+xml"/>
+  <link href="http://blog.queze.net/feed/tag/Instantbird/atom.xml" rel="self" type="application/atom+xml"/>
   <link href="http://blog.queze.net/" rel="alternate" type="text/html"
   title="Florian Quèze's blog, talking about Mozilla, Instantbird, Summer of Code, Ami 6 cars, ..."/>
   <updated>2026-11-28T22:47:00+01:00</updated>

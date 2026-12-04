@@ -1,0 +1,910 @@
+<?xml version="1.0" encoding="utf-8"?><?xml-stylesheet title="XSL formatting" type="text/xsl" href="/feed/rss2.xsl" ?>
+<rss version="2.0"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Florian Quèze</title>
+  <link>http://blog.queze.net/</link>
+  <atom:link href="http://blog.queze.net/feed/rss2.rss" rel="self" type="application/rss+xml"/>
+  <description>Florian Quèze's blog, talking about Mozilla, Instantbird, Summer of Code, Ami 6 cars, ...</description>
+  <language>en</language>
+  <pubDate>Sat, 28 Nov 2026 22:47:00 +0100</pubDate>
+  <copyright></copyright>
+  <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+
+  <item>
+    <title>Every mochitest can now run alone, and twice in a row</title>
+    <link>https://blog.queze.net/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row</link>
+    <guid isPermaLink="true">https://blog.queze.net/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row</guid>
+    <pubDate>Sat, 28 Nov 2026 22:47:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    <category>testing</category>
+    <description>    &lt;p&gt;Yesterday, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2095794&quot; title=&quot;Bug 2095794 - [meta] Fix the mochitest-plain tests that fail when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;mochitest-plain-repeat&lt;/code&gt; jobs started running on autoland and mozilla-central&lt;/a&gt;. With that, every mochitest suite now has &lt;a href=&quot;https://wiki.mozilla.org/Sheriffing/Job_Visibility_Policy#Overview_of_the_Job_Visibility_Tiers&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;tier 1&lt;/a&gt; jobs enforcing that each test passes when it runs alone in a fresh browser, and when it runs twice in a row. If you have ever tried to debug a test locally and been confused by a failure that had nothing to do with what you were investigating, this is for you.&lt;/p&gt;
+&lt;h2&gt;Why this matters&lt;/h2&gt;
+&lt;p&gt;&lt;strong&gt;When fixing a test locally.&lt;/strong&gt; Running a single test with &lt;code&gt;./mach mochitest path/to/test.js&lt;/code&gt; should now work: no more hidden dependency on another test of the same manifest that happened to run first. And when trying to reproduce an intermittent failure with &lt;code&gt;--repeat 10&lt;/code&gt; or &lt;code&gt;--run-until-failure&lt;/code&gt;, the second run will no longer perma-fail just because the first one left something behind. If the test fails, it's likely the failure you are looking for.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Making Test Verify reliable.&lt;/strong&gt; &lt;a href=&quot;https://firefox-source-docs.mozilla.org/testing/test-verification/index.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Test Verify&lt;/a&gt; (TV) is the job that runs the tests modified by a push many times: 10 times in the same browser, 5 times with a fresh browser each time, and then all of that again in chaos mode. It's meant to catch new intermittent failures, on try before they land, and on autoland right after. Today, it fails too often for reasons that have nothing to do with the push. Nobody should be needinfo'ed because a test couldn't run alone or twice before they touched it. The standalone and repeat jobs remove 2 of these 3 sources of pre-existing failures. Chaos mode still needs work.&lt;/p&gt;
+&lt;h2&gt;Getting there&lt;/h2&gt;
+&lt;p&gt;Standalone jobs (Treeherder suffix &lt;code&gt;sa&lt;/code&gt;) restart the browser before each test; use &lt;code&gt;--restart-between-tests&lt;/code&gt; to do the same locally. Repeat jobs (suffix &lt;code&gt;rp&lt;/code&gt;) run each test twice in a row in the same browser, like &lt;code&gt;--repeat 1&lt;/code&gt; (one extra run). Both run on Linux and Windows, every 20 pushes or 4 hours on autoland (on backstop pushes) and on mozilla-central.&lt;/p&gt;
+&lt;p&gt;It took many fixes, in &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=987115,1113676,1316680,1775779,1775943,1838996,1844234,1868598,1870534,1870751,1882642,1883194,1883461,1883561,1920615,1923050,1932027,1935530,1935589,1938697,1945797,1956068,1970685,1972348,1975964,1979074,1983051,1987201,1995881,2002101,2009494,2009767,2010250,2010322,2010430,2010620,2011291,2011552,2011623,2013476,2013672,2019592,2019910,2020070,2021173,2022645,2022665,2023514,2023581,2023721,2024015,2024301,2024340,2024696,2024701,2024858,2025711,2025775,2026747,2026755,2026757,2026807,2026925,2027681,2028115,2028517,2028645,2028647,2028648,2028651,2028652,2028654,2028766,2029094,2057689,2059750,2068983,2077709,2086525,2086751,2086752,2086753,2086756,2086758,2086760,2086762,2089807,2090968,2090969,2090970,2090982,2090983,2090984,2090986,2090987,2091368,2091370,2091373,2091375,2091377,2091378,2091414,2091464,2091986,2091987,2091988,2091989,2092058,2092060,2092065,2092068,2092071,2092076,2092082,2092091,2092259,2092272,2092273,2092274,2092277,2092281,2092283,2092294,2092296,2092310,2092317,2092319,2092321,2092322,2092324,2092326,2092327,2092328,2092543,2092544,2092549,2092552,2092555,2092557,2092558,2092559,2092560,2092561,2092565,2092569,2092570,2092571,2094004,2094404,2094409,2094418,2094421,2094425,2094427,2094702,2094711,2094724,2094726,2094729,2094731,2095706,2095713,2095714,2095739,2095740,2095742,2095753,2095778,2095781,2095817,2098494&quot; title=&quot;171 bugs&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;171 bugs&lt;/a&gt;, to get all the jobs green enough:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Suite&lt;/th&gt;
+&lt;th&gt;Run alone&lt;/th&gt;
+&lt;th&gt;Run twice&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;browser-chrome&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2010766&quot; title=&quot;Bug 2010766 - Ensure browser-chrome mochitests can run standalone&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;44 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2092566&quot; title=&quot;Bug 2092566 - [meta] Fix the browser-chrome tests that fail when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;68 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;devtools-chrome&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2026744&quot; title=&quot;Bug 2026744 - [meta] Fix devtools tests failing in standalone mode&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;8 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2090991&quot; title=&quot;Bug 2090991 - [meta] Fix the devtools tests that fail when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;11 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;chrome&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2086769&quot; title=&quot;Bug 2086769 - [meta] Fix the failures uncovered by removing the standalone skip-if annotations&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;4 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2092575&quot; title=&quot;Bug 2092575 - [meta] Fix the mochitest-chrome tests that fail when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;11 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;plain&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2086769&quot; title=&quot;Bug 2086769 - [meta] Fix the failures uncovered by removing the standalone skip-if annotations&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;8 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2095794&quot; title=&quot;Bug 2095794 - [meta] Fix the mochitest-plain tests that fail when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;28 fixes&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Only 6 tests are still skipped in standalone mode, and 6 in repeat mode.&lt;/p&gt;
+&lt;p&gt;Examples of things that broke in a fresh browser: &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2025775&quot; title=&quot;Bug 2025775 - browser_elevationDialog.js fails standalone due to uninitialized UpdateServiceStub causing extra elevation dialog&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;uninitialized&lt;/a&gt; &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2024701&quot; title=&quot;Bug 2024701 - browser_aiwindow_smartbar_mentions.js fails standalone because smartbar creation happens after async work in firstUpdated()&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;services&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2010430&quot; title=&quot;Bug 2010430 - browser_preview_navigation.js::testToolbarVisibility fails standalone due to CSS transition delay&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;first-time&lt;/a&gt; &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2011623&quot; title=&quot;Bug 2011623 - Make flicker tests pass when running standalone&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;flicker&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2010322&quot; title=&quot;Bug 2010322 - browser_sidebar_prefs.js and browser_tools_migration.js fail standalone because sidebar is not visible&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;hidden&lt;/a&gt; &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2010250&quot; title=&quot;Bug 2010250 - browser_chat_telemetry.js fails standalone due to incorrect expectation for browser.ml.chat.page default&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;dependencies&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2028652&quot; title=&quot;Bug 2028652 - browser_ext_windows_update.js fails standalone on Windows opt (and also --headless on mac/Linux/Windows)&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;window size&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=2025711,2026925,2029094&quot; title=&quot;Bugs 2025711, 2026925, 2029094&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;leaks&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Examples of things that broke on the second run: &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2094427&quot; title=&quot;Bug 2094427 - test_net_failedtoprocess.html times out when run twice in the same browser&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;image&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2094702&quot; title=&quot;Bug 2094702 - test_font_loading_api.html fails when run twice in the same browser (mochitest-plain-repeat)&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;font&lt;/a&gt; and &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2095740&quot; title=&quot;Bug 2095740 - test_subresources_prompts.html times out when run twice in the same browser because its HTTP auth credentials stay cached&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;auth&lt;/a&gt; caches, leftover &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=2091377,2091986,2092076,2095739&quot; title=&quot;Bugs 2091377, 2091986, 2092076, 2095739&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;cookies&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=2091378,2091989,2092317&quot; title=&quot;Bugs 2091378, 2091989, 2092317&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;history&lt;/a&gt; and &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2090982&quot; title=&quot;Bug 2090982 - browser_dbg-overrides.js times out when run twice because it leaves its override file in the temp directory&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;files&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=2092068,2094425,2095706,2095713,2095714,2095778&quot; title=&quot;Bugs 2092068, 2094425, 2095706, 2095713, 2095714, 2095778&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;.sjs state&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2094418&quot; title=&quot;Bug 2094418 - test_wheel_zoom_on_form_controls.html leaves the harness page zoomed out, and fails when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;page zoom&lt;/a&gt;, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2091373&quot; title=&quot;Bug 2091373 - browser_last_window_close_trigger.js fails when run twice in the same browser (Bypass metric not recorded yet - 1 == null)&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;once-per-session telemetry&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2092566&quot; title=&quot;Bug 2092566 - [meta] Fix the browser-chrome tests that fail when run twice in a row&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Fixing the browser-chrome repeat failures&lt;/a&gt; has been my largest stack of patches yet, and fixing all of this would not have been possible without the many engineers who reviewed them quickly. Thank you!&lt;/p&gt;
+&lt;h2&gt;Actual browser bugs&lt;/h2&gt;
+&lt;p&gt;Most fixes were in tests, but some were real Firefox bugs. A few examples:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Clearing history didn't make links unvisited.&lt;/strong&gt; Each process caches the visited status of the links its documents track. Clearing history never reset that cache, so links in already open pages &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2022665&quot; title=&quot;Bug 2022665 - Intermittent TV toolkit/components/places/tests/browser/browser_visituri_restriction_origin.js | same_origin_but_other - Uncaught exception in test - undefined - timed out after 50 tries.&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;kept showing as visited&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1113676&quot; title=&quot;Bug 1113676 - img resources missing from resource-timing entries when loaded from cache&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Resource Timing bug from 2014&lt;/a&gt;.&lt;/strong&gt; Images served from the image cache, which is shared across documents, got no &lt;code&gt;PerformanceResourceTiming&lt;/code&gt; entry, unlike stylesheets and scripts. The bug had collected years of &amp;quot;any update?&amp;quot; comments; a test failing when run twice finally got it fixed.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2086760&quot; title=&quot;Bug 2086760 - Crash in nsWindow::TryDwmResizeHack when a window opened with sizemode=&amp;quot;fullscreen&amp;quot; is the session's first fullscreen entry&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;crash on Windows&lt;/a&gt;.&lt;/strong&gt; When the first fullscreen entry of the session came from a window opened with &lt;code&gt;sizemode=&amp;quot;fullscreen&amp;quot;&lt;/code&gt;, Firefox dereferenced a renderer that didn't exist yet. Restarting the browser before each test made this crash happen every time.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Next&lt;/h2&gt;
+&lt;p&gt;Chaos mode, which randomizes thread and event scheduling, is the last part of Test Verify that doesn't &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2029984&quot; title=&quot;Bug 2029984 - Add mochitest-chaos and xpcshell-chaos jobs&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;have its own tier 1 jobs&lt;/a&gt; yet. Adding randomness to scheduling will likely uncover many more bugs. Some smaller mochitest suites, like a11y and media, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2098503&quot; title=&quot;Bug 2098503 - Add repeat and standalone tasks for the a11y and media mochitests&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;don't have standalone and repeat jobs yet&lt;/a&gt;, but they should soon (EDIT: &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2098503#c4&quot; title=&quot;Bug 2098503 - Add repeat and standalone tasks for the a11y and media mochitests&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;landed&lt;/a&gt;).&lt;/p&gt;
+&lt;p&gt;The ongoing work to clean up flaky tests is effective, but new intermittent failures land quickly too, so the overall failure rate only goes down when we fix them faster than they get introduced. &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1975728&quot; title=&quot;Bug 1975728 - [meta] make test-verify tier 1&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Making Test Verify tier 1&lt;/a&gt; would stop most of these regressions when they land, and then we will finally have a chance of making the flakiness rate go down for good.&lt;/p&gt;
+</description>
+  </item>
+
+  <item>
+    <title>Quickly debugging an intermittent failure that never reproduced locally, with the Firefox Profiler</title>
+    <link>https://blog.queze.net/post/2026/11/25/Debugging-an-intermittent-failure-that-never-reproduced-locally</link>
+    <guid isPermaLink="true">https://blog.queze.net/post/2026/11/25/Debugging-an-intermittent-failure-that-never-reproduced-locally</guid>
+    <pubDate>Wed, 25 Nov 2026 23:00:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    <category>debugging</category>
+    <description>    &lt;p&gt;An intermittent timeout, nothing useful in the log, and a test that always passes locally: this used to mean days of try pushes and debug logging. This time, the profile that CI recorded for the failing test showed what was unusual about that run, and that was enough to make the test fail every time on my machine.&lt;/p&gt;
+&lt;h2&gt;The symptom&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Fsearch%2Ftest%2Fbrowser%2Fbrowser_searchbar_addEngine.js&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;The test's dashboard&lt;/a&gt; shows that &lt;a href=&quot;https://searchfox.org/firefox-main/source/browser/components/search/test/browser/browser_searchbar_addEngine.js&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;browser_searchbar_addEngine.js&lt;/code&gt;&lt;/a&gt; timed out about 10% of the time on standalone jobs over the last 3 weeks:&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://blog.queze.net/pict/addEngine-dashboard.png&quot; alt=&quot;The test's dashboard: 58 timeouts in 21 days, all on opt browser-chrome-standalone, 9.7% on Linux and 10.5% on Windows.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;The test opens a page offering search engines, clicks one of the &amp;quot;Add&amp;quot; buttons that the search bar then shows, and waits for the engine to be installed. The standalone jobs restart the browser before each test file, so each test runs in a freshly started browser. The log of a failure says this, and nothing else:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-plaintext&quot;&gt;INFO - Entering test test_addEngine
+INFO - TEST-PASS | browser/components/search/test/browser/browser_searchbar_addEngine.js | test_addEngine - All items are in addEngineList - 3 == 3
+INFO - Waiting for engine to be installed.
+INFO - TEST-FAIL | browser/components/search/test/browser/browser_searchbar_addEngine.js | test_addEngine - Test timed out
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The test clicked the button and waited 45 seconds for an engine that never came.&lt;/p&gt;
+&lt;h2&gt;Debugging, the old way&lt;/h2&gt;
+&lt;p&gt;Locally, the test passed more than 20 times in a row: whatever happens on CI wasn't happening on my machine.&lt;/p&gt;
+&lt;p&gt;Without a local reproduction, the remaining options were to push to try with more logging, or to land the logging and wait for the next failures. The failure rate here was high enough to make try pushes usable, but each round takes hours, and the logging has to be decided in advance: guess wrong about what to log, and it's another round.&lt;/p&gt;
+&lt;h2&gt;What installing an OpenSearch engine does&lt;/h2&gt;
+&lt;p&gt;For &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1704114&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;security reasons&lt;/a&gt;, the XML description of an OpenSearch engine is processed in a hidden browser rather than in the parent process. &lt;a href=&quot;https://searchfox.org/firefox-main/rev/4f6c8bb9a859667fd209b81d795a962dbf656807/toolkit/components/search/OpenSearchLoader.sys.mjs#105-161&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;parseInHiddenBrowser&lt;/code&gt;&lt;/a&gt; loads &lt;code&gt;about:blank&lt;/code&gt; in that hidden browser, waits for a progress listener to report that the load finished, and then sends the XML to that page.&lt;/p&gt;
+&lt;h2&gt;What the profiles show&lt;/h2&gt;
+&lt;p&gt;For the last few months, &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2050028&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;mochitests have run with the profiler enabled&lt;/a&gt;, so when a test fails, its profile is uploaded as an artifact of the job (the log has a line saying &lt;code&gt;profile uploaded in profile_browser_searchbar_addEngine.js.json.gz&lt;/code&gt;).&lt;/p&gt;
+&lt;p&gt;Here is &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;thread=0&amp;amp;v=17&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;the profile of one of the failing runs&lt;/a&gt;. Right after the test &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=50395&amp;amp;range=3060m90&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;starts waiting for the engine&lt;/a&gt;, the markers show the hidden browser being set up: its &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=51079&amp;amp;range=3060m90&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;invisible window&lt;/a&gt;, the &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=51339&amp;amp;range=3060m90&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;&amp;lt;browser&amp;gt;&lt;/code&gt; element&lt;/a&gt; getting a &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=51348&amp;amp;range=3060m90&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;content process&lt;/a&gt;, &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=8212&amp;amp;range=3060m90&amp;amp;thread=c&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;about:blank loading&lt;/a&gt; in that process, and the parent process &lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=51652&amp;amp;range=3060m90&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;being told&lt;/a&gt; that it loaded. And then nothing happens for 45 seconds, until the test times out.&lt;/p&gt;
+&lt;p&gt;For comparison, &lt;a href=&quot;https://profiler.firefox.com/public/ea4q2kq71ffavn26gvxtn2ccmyf2tctxmqv4z4r/marker-chart/?globalTrackOrder=awc0897w53421&amp;amp;hiddenGlobalTracks=1w7&amp;amp;hiddenLocalTracksByPid=5482-1w46wb~5674-0~5577-0~5771-0~5776-0~5781-0~5735-0~5585-0~5684-0~5571-0&amp;amp;symbolServer=http:%2F%2F127.0.0.1:3001%2F0gk1mylkbv80g2hl7ksvzifgp34h9b1vr72s4yd&amp;amp;thread=0&amp;amp;v=17&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;a profile of a passing run&lt;/a&gt;, recorded locally with &lt;code&gt;./mach mochitest --profiler&lt;/code&gt;, has the same sequence. Right after &lt;a href=&quot;https://profiler.firefox.com/public/ea4q2kq71ffavn26gvxtn2ccmyf2tctxmqv4z4r/marker-chart/?globalTrackOrder=awc0897w53421&amp;amp;hiddenGlobalTracks=1w7&amp;amp;hiddenLocalTracksByPid=5482-1w46wb~5674-0~5577-0~5771-0~5776-0~5781-0~5735-0~5585-0~5684-0~5571-0&amp;amp;marker=57042&amp;amp;range=2300m40&amp;amp;symbolServer=http:%2F%2F127.0.0.1:3001%2F0gk1mylkbv80g2hl7ksvzifgp34h9b1vr72s4yd&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,AppTestDelegate:load,OpenSearchLoader:getEngineData&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;the test starts waiting&lt;/a&gt; and &lt;a href=&quot;https://profiler.firefox.com/public/ea4q2kq71ffavn26gvxtn2ccmyf2tctxmqv4z4r/marker-chart/?globalTrackOrder=awc0897w53421&amp;amp;hiddenGlobalTracks=1w7&amp;amp;hiddenLocalTracksByPid=5482-1w46wb~5674-0~5577-0~5771-0~5776-0~5781-0~5735-0~5585-0~5684-0~5571-0&amp;amp;marker=58339&amp;amp;range=2300m40&amp;amp;symbolServer=http:%2F%2F127.0.0.1:3001%2F0gk1mylkbv80g2hl7ksvzifgp34h9b1vr72s4yd&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,AppTestDelegate:load,OpenSearchLoader:getEngineData&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;the same load event&lt;/a&gt;, the &lt;a href=&quot;https://profiler.firefox.com/public/ea4q2kq71ffavn26gvxtn2ccmyf2tctxmqv4z4r/marker-chart/?globalTrackOrder=awc0897w53421&amp;amp;hiddenGlobalTracks=1w7&amp;amp;hiddenLocalTracksByPid=5482-1w46wb~5674-0~5577-0~5771-0~5776-0~5781-0~5735-0~5585-0~5684-0~5571-0&amp;amp;marker=58346&amp;amp;range=2300m40&amp;amp;symbolServer=http:%2F%2F127.0.0.1:3001%2F0gk1mylkbv80g2hl7ksvzifgp34h9b1vr72s4yd&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,AppTestDelegate:load,OpenSearchLoader:getEngineData&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;SendQuery&lt;/code&gt;&lt;/a&gt; that sends the XML to the hidden browser comes 0.1ms later. In the failing run, it never comes.&lt;/p&gt;
+&lt;h2&gt;What was unusual&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://profiler.firefox.com/public/vwxbcnvz4tgqmykdrf7m47kfh0rqyax1xm52x20/marker-chart/?globalTrackOrder=awc0896537421&amp;amp;hiddenGlobalTracks=1w57wb&amp;amp;hiddenLocalTracksByPid=55782-1w57wd~56018-01~55921-01~56035-01~56208-01~56025-01~55958-01~56051-01~55912-01~56077-01&amp;amp;localTrackOrderByPid=55912-10&amp;amp;marker=51543&amp;amp;range=3060m90&amp;amp;thread=0&amp;amp;v=17&amp;amp;markerSearch=Waiting%20for%20engine,win.xhtml,XULFrameLoaderCreated,Reused%20process,DocumentLoad,AppTestDelegate:load,GCMajor&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Zooming&lt;/a&gt; on the time between the load in the content process and the moment the parent process hears about it shows an orange &lt;code&gt;GCMajor&lt;/code&gt; marker: a 41ms garbage collection, right there.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://blog.queze.net/pict/addEngine-profile-gcmajor.png&quot; alt=&quot;The failing profile zoomed on 90ms after the click: an orange GCMajor marker of 41.5ms in the parent process, right after about:blank loads in the Web Content (4/5) process.&quot;&gt;&lt;/p&gt;
+&lt;p&gt;That's not a proof of anything: GCs happen all the time, and the profile can't show whether a JS object was collected. But it's a hint, and more importantly something to try.&lt;/p&gt;
+&lt;h2&gt;From a hint to a perma-fail&lt;/h2&gt;
+&lt;p&gt;Forcing a GC right after the hidden browser starts loading is a small change:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-js&quot;&gt;&lt;span class=&quot;hljs-keyword&quot;&gt;function&lt;/span&gt; &lt;span class=&quot;hljs-title function_&quot;&gt;widenForceGC&lt;/span&gt;(&lt;span class=&quot;hljs-params&quot;&gt;&lt;/span&gt;) {
+  &lt;span class=&quot;hljs-title class_&quot;&gt;Cu&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;forceGC&lt;/span&gt;();
+  &lt;span class=&quot;hljs-title class_&quot;&gt;Cu&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;forceCC&lt;/span&gt;();
+  &lt;span class=&quot;hljs-title class_&quot;&gt;Cu&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;forceGC&lt;/span&gt;();
+}
+...
+browser.&lt;span class=&quot;hljs-title function_&quot;&gt;loadURI&lt;/span&gt;(&lt;span class=&quot;hljs-title class_&quot;&gt;Services&lt;/span&gt;.&lt;span class=&quot;hljs-property&quot;&gt;io&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;newURI&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;about:blank&amp;quot;&lt;/span&gt;), { ... });
+&lt;span class=&quot;hljs-title class_&quot;&gt;Services&lt;/span&gt;.&lt;span class=&quot;hljs-property&quot;&gt;tm&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;dispatchToMainThread&lt;/span&gt;(widenForceGC);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The function is defined at the top level of the module on purpose: any function created next to &lt;code&gt;progressListener&lt;/code&gt;, arrow function or not, keeps that scope alive, and the listener with it.&lt;/p&gt;
+&lt;p&gt;The test then timed out every time, at exactly the same point as on CI. From there, I didn't need the profiler anymore: a failure that happens every time can be debugged like any other bug.&lt;/p&gt;
+&lt;h2&gt;The fix&lt;/h2&gt;
+&lt;p&gt;The web progress only holds weak references to its listeners, and nothing else referenced this one, so a GC before the load finished could collect it. &lt;a href=&quot;https://phabricator.services.mozilla.com/D345908&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;The fix&lt;/a&gt; keeps a reference to the listener until its load finishes; with it, the test passes even with the forced GC. It &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2097416#c3&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;landed&lt;/a&gt; on November 25th.&lt;/p&gt;
+&lt;p&gt;This probably only showed up on the standalone jobs because they run the test in a freshly started browser, where major GCs still happen soon after startup. But this wasn't only a test problem: for users, it meant that clicking &amp;quot;Add&amp;quot; to install a search engine could silently do nothing.&lt;/p&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;An intermittent failure with nothing in the log no longer means days of try pushes: the profile of a failed run is there, and often actionable. Looking at it shows exactly what happened, which can let us guess what was unusual in the failing run: a hint rather than a proof. Forcing the suspected condition made it fail locally, and from there it was a normal bug to fix.&lt;/p&gt;
+</description>
+  </item>
+
+  <item>
+    <title>Debugging a Windows crash that left no crash report</title>
+    <link>https://blog.queze.net/post/2026/11/23/Debugging-a-Windows-crash-that-left-no-crash-report</link>
+    <guid isPermaLink="true">https://blog.queze.net/post/2026/11/23/Debugging-a-Windows-crash-that-left-no-crash-report</guid>
+    <pubDate>Mon, 23 Nov 2026 00:03:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    <category>debugging</category>
+    <description>    &lt;p&gt;How, without ever starting my Windows laptop, I understood why Firefox crashes on Windows when opening its 500th window. From a crash that left nothing but an exit code to a fix that landed only a few hours later!&lt;/p&gt;
+&lt;h2&gt;The symptom&lt;/h2&gt;
+&lt;p&gt;Two changes landed on the same day: the mochitest harness started to &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2090907&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;fail the running test when the browser exits abnormally without a minidump&lt;/a&gt;, and &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2092566&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;mochitest-browser-chrome-repeat&lt;/code&gt; jobs started running on autoland and mozilla-central&lt;/a&gt;. Together, they made the aiwindow manifest perma-fail on Windows 11 with &amp;quot;application terminated with exit code 3762701893&amp;quot;.&lt;/p&gt;
+&lt;p&gt;No minidump, no stack, nothing else to look at. The only useful observation was that the failure was deterministic: the browser always died at about the same point of the run, after roughly 14 minutes. Something was accumulating.&lt;/p&gt;
+&lt;p&gt;A quick online search gave only one result about this exit code (0xE0464645 in hexadecimal): a &lt;a href=&quot;https://github.com/hajisensai/Fushi/blob/main/docs/bugs/BUG-289-dcomp-compositor-atexit-failfast.md&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;bug write-up in Chinese&lt;/a&gt; for another project, analyzing crash dumps with the same exception code. Their stacks show it's raised by &lt;code&gt;CoreMessaging!CFlat::Abandonment::Fail&lt;/code&gt; calling &lt;a href=&quot;https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-raisefailfastexception&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;RaiseFailFastException&lt;/code&gt;&lt;/a&gt;, which &amp;quot;bypasses all exception handlers&amp;quot;: this is why our crash reporter never saw anything. A Windows UI component giving up after 14 minutes of tests suggested it was running out of something.&lt;/p&gt;
+&lt;h2&gt;Measuring resources after each test&lt;/h2&gt;
+&lt;p&gt;Finding out what only required adding a few lines to the browser-chrome harness (&lt;code&gt;browser-test.js&lt;/code&gt;) to log, after each test, the parent process's GDI and USER object counts, handle count, and private and committed memory:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-js&quot;&gt;&lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; &lt;span class=&quot;hljs-title class_&quot;&gt;GetGuiResources&lt;/span&gt; = user32.&lt;span class=&quot;hljs-title function_&quot;&gt;declare&lt;/span&gt;(
+  &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;GetGuiResources&amp;quot;&lt;/span&gt;,
+  ctypes.&lt;span class=&quot;hljs-property&quot;&gt;winapi_abi&lt;/span&gt;,
+  ctypes.&lt;span class=&quot;hljs-property&quot;&gt;uint32_t&lt;/span&gt;,
+  ctypes.&lt;span class=&quot;hljs-property&quot;&gt;voidptr_t&lt;/span&gt;,
+  ctypes.&lt;span class=&quot;hljs-property&quot;&gt;uint32_t&lt;/span&gt;
+);
+&lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; proc = &lt;span class=&quot;hljs-title class_&quot;&gt;GetCurrentProcess&lt;/span&gt;();
+parts.&lt;span class=&quot;hljs-title function_&quot;&gt;push&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;`gdi &lt;span class=&quot;hljs-subst&quot;&gt;${GetGuiResources(proc, &lt;span class=&quot;hljs-number&quot;&gt;0&lt;/span&gt;)}&lt;/span&gt;`&lt;/span&gt;);
+parts.&lt;span class=&quot;hljs-title function_&quot;&gt;push&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;`gdiPeak &lt;span class=&quot;hljs-subst&quot;&gt;${GetGuiResources(proc, &lt;span class=&quot;hljs-number&quot;&gt;2&lt;/span&gt;)}&lt;/span&gt;`&lt;/span&gt;);
+parts.&lt;span class=&quot;hljs-title function_&quot;&gt;push&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;`user &lt;span class=&quot;hljs-subst&quot;&gt;${GetGuiResources(proc, &lt;span class=&quot;hljs-number&quot;&gt;1&lt;/span&gt;)}&lt;/span&gt;`&lt;/span&gt;);
+parts.&lt;span class=&quot;hljs-title function_&quot;&gt;push&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;`userPeak &lt;span class=&quot;hljs-subst&quot;&gt;${GetGuiResources(proc, &lt;span class=&quot;hljs-number&quot;&gt;4&lt;/span&gt;)}&lt;/span&gt;`&lt;/span&gt;);
+&lt;span class=&quot;hljs-comment&quot;&gt;// ... handle count, private bytes, system commit, kernel pools ...&lt;/span&gt;
+&lt;span class=&quot;hljs-title function_&quot;&gt;dump&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;`DEBUG-RESOURCES | &lt;span class=&quot;hljs-subst&quot;&gt;${parts.join(&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot; | &amp;quot;&lt;/span&gt;)}&lt;/span&gt;\n`&lt;/span&gt;);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Using ctypes means no compilation is needed, so the try pushes could use artifact builds to iterate quickly.&lt;/p&gt;
+&lt;p&gt;The answer was clear: the number of GDI objects climbed steadily from 45 to 9,950–9,999 after the last test that completed, and the peak value reported by Windows was exactly 10,000. 10,000 is the maximum number of GDI objects a Windows process can own. Nothing else was anywhere near a limit.&lt;/p&gt;
+&lt;h2&gt;A smaller test case&lt;/h2&gt;
+&lt;p&gt;The Smart Window tests open and close a lot of windows, about 500 in a single browser session, so opening windows was the obvious suspect. A new test opening and closing 30 browser windows, in its own folder so it can run alone on try and give fast results, confirmed it, and showed the problem had nothing to do with Smart Window: each window leaked about 20 GDI objects, never released, even after memory minimization.&lt;/p&gt;
+&lt;h2&gt;Which objects? Walking the GDI handle table&lt;/h2&gt;
+&lt;p&gt;Again, some help was found on GitHub: a &lt;a href=&quot;https://github.com/Softanics/gdi-leaks&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;gdi-leaks&lt;/a&gt; project has code reading the GDI handle table that Windows maps into every process. Still from ctypes, this table can be accessed from an undocumented field (&lt;code&gt;GdiSharedHandleTable&lt;/code&gt;) of a per-process Windows structure, keeping the entries owned by our process, and asking GDI for the type and size of each object:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-js&quot;&gt;&lt;span class=&quot;hljs-comment&quot;&gt;// GdiSharedHandleTable, undocumented, at 0xF8 on x64.&lt;/span&gt;
+&lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; table = ctypes.&lt;span class=&quot;hljs-title function_&quot;&gt;cast&lt;/span&gt;(
+  ctypes
+    .&lt;span class=&quot;hljs-title function_&quot;&gt;cast&lt;/span&gt;(peb, ctypes.&lt;span class=&quot;hljs-property&quot;&gt;uint8_t&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;array&lt;/span&gt;(&lt;span class=&quot;hljs-number&quot;&gt;0x100&lt;/span&gt;).&lt;span class=&quot;hljs-property&quot;&gt;ptr&lt;/span&gt;)
+    .&lt;span class=&quot;hljs-property&quot;&gt;contents&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;addressOfElement&lt;/span&gt;(&lt;span class=&quot;hljs-number&quot;&gt;0xf8&lt;/span&gt;),
+  ctypes.&lt;span class=&quot;hljs-property&quot;&gt;voidptr_t&lt;/span&gt;.&lt;span class=&quot;hljs-property&quot;&gt;ptr&lt;/span&gt;
+).&lt;span class=&quot;hljs-property&quot;&gt;contents&lt;/span&gt;;
+&lt;span class=&quot;hljs-comment&quot;&gt;// 65536 cells of 24 bytes: kernel pointer, pid, count, upper, type, user&lt;/span&gt;
+&lt;span class=&quot;hljs-comment&quot;&gt;// pointer.&lt;/span&gt;
+&lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; cells = ctypes.&lt;span class=&quot;hljs-title function_&quot;&gt;cast&lt;/span&gt;(
+  table,
+  ctypes.&lt;span class=&quot;hljs-property&quot;&gt;uint16_t&lt;/span&gt;.&lt;span class=&quot;hljs-title function_&quot;&gt;array&lt;/span&gt;(&lt;span class=&quot;hljs-number&quot;&gt;65536&lt;/span&gt; * &lt;span class=&quot;hljs-number&quot;&gt;12&lt;/span&gt;).&lt;span class=&quot;hljs-property&quot;&gt;ptr&lt;/span&gt;
+).&lt;span class=&quot;hljs-property&quot;&gt;contents&lt;/span&gt;;
+&lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; pid = &lt;span class=&quot;hljs-title class_&quot;&gt;GetCurrentProcessId&lt;/span&gt;() &amp;amp; &lt;span class=&quot;hljs-number&quot;&gt;0xffff&lt;/span&gt;;
+&lt;span class=&quot;hljs-keyword&quot;&gt;for&lt;/span&gt; (&lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; i = &lt;span class=&quot;hljs-number&quot;&gt;0&lt;/span&gt;; i &amp;lt; &lt;span class=&quot;hljs-number&quot;&gt;65536&lt;/span&gt;; i++) {
+  &lt;span class=&quot;hljs-keyword&quot;&gt;if&lt;/span&gt; (cells[i * &lt;span class=&quot;hljs-number&quot;&gt;12&lt;/span&gt; + &lt;span class=&quot;hljs-number&quot;&gt;4&lt;/span&gt;] != pid) {
+    &lt;span class=&quot;hljs-keyword&quot;&gt;continue&lt;/span&gt;;
+  }
+  &lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; handle = ctypes.&lt;span class=&quot;hljs-title function_&quot;&gt;cast&lt;/span&gt;(
+    ctypes.&lt;span class=&quot;hljs-title function_&quot;&gt;uintptr_t&lt;/span&gt;(cells[i * &lt;span class=&quot;hljs-number&quot;&gt;12&lt;/span&gt; + &lt;span class=&quot;hljs-number&quot;&gt;6&lt;/span&gt;] * &lt;span class=&quot;hljs-number&quot;&gt;65536&lt;/span&gt; + i),
+    ctypes.&lt;span class=&quot;hljs-property&quot;&gt;voidptr_t&lt;/span&gt;
+  );
+  &lt;span class=&quot;hljs-keyword&quot;&gt;let&lt;/span&gt; type = &lt;span class=&quot;hljs-variable constant_&quot;&gt;TYPES&lt;/span&gt;[&lt;span class=&quot;hljs-title class_&quot;&gt;GetObjectType&lt;/span&gt;(handle) - &lt;span class=&quot;hljs-number&quot;&gt;1&lt;/span&gt;];
+  &lt;span class=&quot;hljs-keyword&quot;&gt;if&lt;/span&gt; (type == &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;BITMAP&amp;quot;&lt;/span&gt; &amp;amp;&amp;amp; &lt;span class=&quot;hljs-title class_&quot;&gt;GetObjectW&lt;/span&gt;(handle, &lt;span class=&quot;hljs-variable constant_&quot;&gt;BITMAP&lt;/span&gt;.&lt;span class=&quot;hljs-property&quot;&gt;size&lt;/span&gt;, bitmap.&lt;span class=&quot;hljs-title function_&quot;&gt;address&lt;/span&gt;())) {
+    type += &lt;span class=&quot;hljs-string&quot;&gt;` &lt;span class=&quot;hljs-subst&quot;&gt;${bitmap.bmWidth}&lt;/span&gt;x&lt;span class=&quot;hljs-subst&quot;&gt;${bitmap.bmHeight}&lt;/span&gt;`&lt;/span&gt;;
+  }
+  counts[type] = (counts[type] || &lt;span class=&quot;hljs-number&quot;&gt;0&lt;/span&gt;) + &lt;span class=&quot;hljs-number&quot;&gt;1&lt;/span&gt;;
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Before and after opening and closing 30 windows, this gives:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;GDI objects&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;Before&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;After 30 windows&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;Memory device contexts (DCs)&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;7&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;&lt;strong&gt;303&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Bitmaps 64×32&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;3&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;&lt;strong&gt;177&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Bitmaps 64×64&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;&lt;strong&gt;91&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Bitmaps 32×32&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;&lt;strong&gt;33&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Regions&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;8&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Brushes&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Fonts&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Bitmaps 8×8&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;Total&lt;/strong&gt;&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;43&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;&lt;strong&gt;635&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;So each window leaves behind about 10 memory DCs and 10 small bitmaps of 64×32, 64×64 and 32×32 pixels.&lt;/p&gt;
+&lt;h2&gt;Who allocates them?&lt;/h2&gt;
+&lt;p&gt;Each leaked bitmap comes with a memory DC: that's the pair Windows creates when graphics code asks for a DC to draw with GDI into a GPU surface. With hooks on the native functions that create this pair (&lt;code&gt;NtGdiDdDDICreateDCFromMemory&lt;/code&gt;) and destroy it (&lt;code&gt;NtGdiDdDDIDestroyDCFromMemory&lt;/code&gt;), the Firefox Profiler can record markers with stacks for each call:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-cpp&quot;&gt;&lt;span class=&quot;hljs-function&quot;&gt;&lt;span class=&quot;hljs-type&quot;&gt;static&lt;/span&gt; LONG NTAPI &lt;span class=&quot;hljs-title&quot;&gt;CreateHook&lt;/span&gt;&lt;span class=&quot;hljs-params&quot;&gt;(CreateArgs* aArgs)&lt;/span&gt; &lt;/span&gt;{
+  LONG status = &lt;span class=&quot;hljs-built_in&quot;&gt;sCreateStub&lt;/span&gt;(aArgs);
+  &lt;span class=&quot;hljs-keyword&quot;&gt;if&lt;/span&gt; (status &amp;gt;= &lt;span class=&quot;hljs-number&quot;&gt;0&lt;/span&gt;) {
+    &lt;span class=&quot;hljs-built_in&quot;&gt;PROFILER_MARKER_TEXT&lt;/span&gt;(
+        &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;GDI CreateDCFromMemory&amp;quot;&lt;/span&gt;, GRAPHICS, MarkerStack::&lt;span class=&quot;hljs-built_in&quot;&gt;Capture&lt;/span&gt;(),
+        &lt;span class=&quot;hljs-built_in&quot;&gt;nsPrintfCString&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;DC %08x bitmap %08x %ux%u&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-built_in&quot;&gt;Handle&lt;/span&gt;(aArgs-&amp;gt;mDc),
+                        &lt;span class=&quot;hljs-built_in&quot;&gt;Handle&lt;/span&gt;(aArgs-&amp;gt;mBitmap), aArgs-&amp;gt;mWidth,
+                        aArgs-&amp;gt;mHeight));
+  }
+  &lt;span class=&quot;hljs-keyword&quot;&gt;return&lt;/span&gt; status;
+}
+
+&lt;span class=&quot;hljs-function&quot;&gt;&lt;span class=&quot;hljs-type&quot;&gt;static&lt;/span&gt; LONG NTAPI &lt;span class=&quot;hljs-title&quot;&gt;DestroyHook&lt;/span&gt;&lt;span class=&quot;hljs-params&quot;&gt;(&lt;span class=&quot;hljs-type&quot;&gt;const&lt;/span&gt; DestroyArgs* aArgs)&lt;/span&gt; &lt;/span&gt;{
+  &lt;span class=&quot;hljs-built_in&quot;&gt;PROFILER_MARKER_TEXT&lt;/span&gt;(
+      &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;GDI DestroyDCFromMemory&amp;quot;&lt;/span&gt;, GRAPHICS, MarkerStack::&lt;span class=&quot;hljs-built_in&quot;&gt;Capture&lt;/span&gt;(),
+      &lt;span class=&quot;hljs-built_in&quot;&gt;nsPrintfCString&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;DC %08x bitmap %08x&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-built_in&quot;&gt;Handle&lt;/span&gt;(aArgs-&amp;gt;mDc),
+                      &lt;span class=&quot;hljs-built_in&quot;&gt;Handle&lt;/span&gt;(aArgs-&amp;gt;mBitmap)));
+  &lt;span class=&quot;hljs-keyword&quot;&gt;return&lt;/span&gt; &lt;span class=&quot;hljs-built_in&quot;&gt;sDestroyStub&lt;/span&gt;(aArgs);
+}
+
+&lt;span class=&quot;hljs-function&quot;&gt;&lt;span class=&quot;hljs-type&quot;&gt;static&lt;/span&gt; &lt;span class=&quot;hljs-type&quot;&gt;void&lt;/span&gt; &lt;span class=&quot;hljs-title&quot;&gt;Install&lt;/span&gt;&lt;span class=&quot;hljs-params&quot;&gt;()&lt;/span&gt; &lt;/span&gt;{
+  sWin32uIntercept.&lt;span class=&quot;hljs-built_in&quot;&gt;Init&lt;/span&gt;(&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;win32u.dll&amp;quot;&lt;/span&gt;);
+  sCreateStub.&lt;span class=&quot;hljs-built_in&quot;&gt;Set&lt;/span&gt;(sWin32uIntercept, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;NtGdiDdDDICreateDCFromMemory&amp;quot;&lt;/span&gt;,
+                  &amp;amp;CreateHook);
+  sDestroyStub.&lt;span class=&quot;hljs-built_in&quot;&gt;Set&lt;/span&gt;(sWin32uIntercept, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;NtGdiDdDDIDestroyDCFromMemory&amp;quot;&lt;/span&gt;,
+                   &amp;amp;DestroyHook);
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The mochitest harness profiles every test, but to keep the overhead low it doesn't walk native stacks, so marker stacks only contain JS frames. Pushing to try with &lt;code&gt;--profiler&lt;/code&gt; gives a normally configured profiler, with native stacks. The harness only uploads profiles of failing tests, so the test ends with an assertion that always fails.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://share.firefox.dev/4zWP4b7&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Here is the resulting profile&lt;/a&gt;, filtered to show only the new markers. There are 428 &lt;code&gt;GDI CreateDCFromMemory&lt;/code&gt; markers and 127 &lt;code&gt;GDI DestroyDCFromMemory&lt;/code&gt; markers. Pairing them by handle leaves 301 DCs that are never destroyed: 177 with a 64×32 bitmap, 91 with a 64×64 one and 33 with a 32×32 one, exactly the bitmaps found in the handle table at the end of the test.&lt;/p&gt;
+&lt;p&gt;Here is the stack of &lt;a href=&quot;https://share.firefox.dev/4A1uV3X&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;one of the leaked DCs&lt;/a&gt;, innermost frame first:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-plaintext&quot;&gt;D3D10Warp.dll!UMDevice::InternalGetDC
+d3d11.dll!NDXGI::CResource::CGdiInterop::GetDC
+d3d11.dll!NDXGI::CResource::GetDCCore
+Microsoft.UI.Windowing.Core.dll!CTitleBar::PaintButton
+Microsoft.UI.Windowing.Core.dll!CTitleBar::UpdateButtonState
+Microsoft.UI.Windowing.Core.dll!CTitleBar::UpdateAllButtonStates
+Microsoft.UI.Windowing.Core.dll!CTitleBar::UpdateColors
+Microsoft.UI.Windowing.Core.dll!CTitleBar::UpdateExtendsContentIntoTitleBar
+Microsoft.UI.Windowing.Core.dll!...::put_ExtendsContentIntoTitleBar
+xul.dll!WindowsUIUtils::SetIsTitlebarCollapsed
+xul.dll!nsWindow::SetCustomTitlebar
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The leaked objects are the images of the title bar buttons and icon. To draw its tabs in the title bar, Firefox asks the Windows App SDK (&lt;code&gt;Microsoft.UI.Windowing.Core.dll&lt;/code&gt;) to let the window content extend into the title bar, and the SDK then paints these buttons itself.&lt;/p&gt;
+&lt;p&gt;The destroy markers explain why some are freed and others aren't. Each window creates 14 DCs while setting up its title bar. When the window is closed, &lt;a href=&quot;https://share.firefox.dev/4eS7XDT&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;4 of them are destroyed&lt;/a&gt;, all at once, when their surface is destroyed while DirectComposition commits (&lt;code&gt;CTitleBar::CommitDCompDevice&lt;/code&gt;, called from &lt;code&gt;nsWindow::Show(false)&lt;/code&gt; in &lt;code&gt;AppWindow::Destroy&lt;/code&gt;). The 10 others are never destroyed. My understanding is that they live as long as the title bar object, which nothing destroys when the window is closed. This looks like a bug in the Windows App SDK.&lt;/p&gt;
+&lt;h2&gt;The fix&lt;/h2&gt;
+&lt;p&gt;&lt;a href=&quot;https://phabricator.services.mozilla.com/D344974&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;The fix&lt;/a&gt; is to undo the extension of the window content into the title bar, resetting it to its default state, before destroying the window:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-cpp&quot;&gt;  &lt;span class=&quot;hljs-comment&quot;&gt;// Destroying the window doesn&amp;#x27;t release the GDI objects the Windows App SDK&lt;/span&gt;
+  &lt;span class=&quot;hljs-comment&quot;&gt;// allocates for a title bar extended into the client area, so undo that&lt;/span&gt;
+  &lt;span class=&quot;hljs-comment&quot;&gt;// first.&lt;/span&gt;
+  &lt;span class=&quot;hljs-keyword&quot;&gt;if&lt;/span&gt; (mCustomNonClient) {
+    WindowsUIUtils::&lt;span class=&quot;hljs-built_in&quot;&gt;SetIsTitlebarCollapsed&lt;/span&gt;(mWnd, &lt;span class=&quot;hljs-literal&quot;&gt;false&lt;/span&gt;);
+  }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Each window leaked 20 of the 10,000 GDI objects a process can own, hence the crash around the 500th window. With the fix, closing a window leaks 0 GDI objects, and Firefox can now open more than 500 windows on Windows without crashing. This landed in &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2096020&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;bug 2096020&lt;/a&gt;.&lt;/p&gt;
+&lt;h2&gt;How it really happened&lt;/h2&gt;
+&lt;p&gt;The story above is the method I would follow next time, but a few things happened slightly differently. Claude found the fix before having the stacks. Once it was clear that each window leaked 20 objects, Claude proposed variants to test on try: popups, a chrome window without a title bar, &lt;code&gt;browser.tabs.inTitlebar=0&lt;/code&gt;, disabling Mica. Only browser windows drawing tabs in the title bar leaked. Claude then read the code of that path, found the &lt;code&gt;SetIsTitlebarCollapsed&lt;/code&gt; call, and tested resetting it behind a pref: that removed the leak. The clean profile shared above came last, when preparing this blog post. The profiles produced during the actual investigation were a bit messier, as they hooked several other GDI functions (creating DIB sections, compatible DCs and bitmaps), and at first not the one Direct3D uses to create the leaked DCs.&lt;/p&gt;
+&lt;h2&gt;Things to take away&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;To investigate a resource leak, start by measuring resources after each test. ctypes in the test harness gives answers on try without compiling anything.&lt;/li&gt;
+&lt;li&gt;Walking the tables the OS keeps for the process shows what the leaked objects look like, which gives a hint about which functions to watch.&lt;/li&gt;
+&lt;li&gt;Profiler markers with native stacks show what happens inside the OS: a nice way to pinpoint the code responsible for a leak without guessing.&lt;/li&gt;
+&lt;li&gt;All of this works in try pushes, without a machine reproducing locally, and mostly with artifact builds: only the native hooks and the patch itself needed full builds.&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+  </item>
+
+  <item>
+    <title>Catching flickering regressions</title>
+    <link>http://blog.queze.net/post/2017/12/05/Catching-flickering-regressions</link>
+    <guid isPermaLink="false">urn:md5:7d0dae7c1e8cd58ce5d996e477e35506</guid>
+    <pubDate>Tue, 05 Dec 2017 20:47:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    <category>performance</category>
+    <description>    &lt;p&gt;For Firefox 57, as part of the Photon Performance project, one of the
+things we worked on was dramatically reducing flickering in the main
+browser window. We focused especially on what happens when opening the
+first browser window during startup, and when opening new browser
+windows.&lt;br /&gt;&lt;br /&gt;To identify bugs, we &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1372518#c0&quot; target=&quot;_blank&quot; data-saferedirecturl=&quot;https://www.google.com/url?hl=en&amp;amp;q=https://bugzilla.mozilla.org/show_bug.cgi?id%3D1372518%23c0&amp;amp;source=gmail&amp;amp;ust=1512589545257000&amp;amp;usg=AFQjCNGmtWyKTq358nomUf_azbiQZPlKng&quot;&gt;looked frame by frame at video recordings&lt;/a&gt;.
+This was good enough to file bugs for an initial exploration, but was
+time consuming, and won't help us to keep these interactions flicker
+free going forward.&lt;br /&gt;&lt;br /&gt;I'm happy to announce that these two
+interactions are now covered by automated flickering tests that will
+catch any regression there:&lt;br /&gt;&lt;a href=&quot;https://searchfox.org/mozilla-central/source/browser/base/content/test/performance/browser_startup_flicker.js&quot; target=&quot;_blank&quot; data-saferedirecturl=&quot;https://www.google.com/url?hl=en&amp;amp;q=https://searchfox.org/mozilla-central/source/browser/base/content/test/performance/browser_startup_flicker.js&amp;amp;source=gmail&amp;amp;ust=1512589545257000&amp;amp;usg=AFQjCNEVtLKbH5HRh1TQq3LB7ev-6Vcx8Q&quot;&gt;https://searchfox.org/mozilla-&lt;wbr&gt;central/source/browser/base/co&lt;wbr&gt;ntent/test/performance/browser&lt;wbr&gt;_startup_flicker.js&lt;/a&gt;&lt;br /&gt;&lt;a href=&quot;https://searchfox.org/mozilla-central/source/browser/base/content/test/performance/browser_windowopen_flicker.js&quot; target=&quot;_blank&quot; data-saferedirecturl=&quot;https://www.google.com/url?hl=en&amp;amp;q=https://searchfox.org/mozilla-central/source/browser/base/content/test/performance/browser_windowopen_flicker.js&amp;amp;source=gmail&amp;amp;ust=1512589545257000&amp;amp;usg=AFQjCNGqEpUmnoTJ-gr-8V1DbkCqhwIqzQ&quot;&gt;https://searchfox.org/mozilla-&lt;wbr&gt;central/source/browser/base/co&lt;wbr&gt;ntent/test/performance/browser&lt;wbr&gt;_windowopen_flicker.js&lt;/a&gt;&lt;br /&gt;&lt;br /&gt;These tests currently contain whitelists of known bugs (blocking &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1421456&quot; target=&quot;_blank&quot; data-saferedirecturl=&quot;https://www.google.com/url?hl=en&amp;amp;q=https://bugzilla.mozilla.org/show_bug.cgi?id%3D1421456&amp;amp;source=gmail&amp;amp;ust=1512589545257000&amp;amp;usg=AFQjCNEogQEuEbaHV7CgJU5AiOeB2146zw&quot;&gt;bug 1421456&lt;/a&gt;).&lt;/p&gt;
+Here is how these tests work:&lt;br /&gt;&lt;ul&gt;&lt;li&gt;as soon as the window we care about is created, we add a MozAfterPaint event listener to it.&lt;/li&gt;
+&lt;li&gt;for each received MozAfterPaint event, we capture a screenshot of the window using &lt;a href=&quot;https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/drawWindow&quot; target=&quot;_blank&quot; data-saferedirecturl=&quot;https://www.google.com/url?hl=en&amp;amp;q=https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/drawWindow&amp;amp;source=gmail&amp;amp;ust=1512589545257000&amp;amp;usg=AFQjCNF4_r45yxxCGeu1Bq4Cevns0REsGg&quot;&gt;CanvasRenderingContext2D.drawW&lt;wbr&gt;indow()&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;remove the event listener after the window is done loading and after several Services.tm.idleDispatchToMain&lt;wbr&gt;Thread callbacks to ensure that the window has settled.&lt;/li&gt;
+&lt;li&gt;compare the pixel data of each of the captured frames to identify areas that have changed.&lt;/li&gt;
+&lt;li&gt;for changed areas, see if they are whitelisted, if not make the test
+fail and dump base64 encoded data urls of the before/after screenshots,
+so that the test failure can be visually debugged.&lt;/li&gt;
+&lt;/ul&gt;&lt;div dir=&quot;ltr&quot;&gt;We
+currently cover only the startup and window opening cases, but I expect
+us to add similar tests to more areas in the future. Each time we spend
+effort reducing flickering in some area of our UI, we should add tests
+for it to prevent regression.&lt;/div&gt;</description>
+  </item>
+
+  <item>
+    <title>Thunderbird is the next version of Instantbird</title>
+    <link>http://blog.queze.net/post/2017/10/18/Thunderbird-is-the-next-version-of-Instantbird</link>
+    <guid isPermaLink="false">urn:md5:6350abb2580f4384007114bb5ee339e4</guid>
+    <pubDate>Wed, 18 Oct 2017 23:55:00 +0200</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;div id=&quot;magicdomid1338&quot; class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;Ten years ago, on October 18th 2007, I &lt;a href=&quot;http://blog.queze.net/post/2007/10/18/Instantbird-0.1&quot;&gt;released Instantbird 0.1&lt;/a&gt;&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt; I was soon joined by a team of enthusiastic hackers, and &lt;/span&gt;&lt;span class=&quot;&quot;&gt;I hoped we could make a better IM client that would replace the&lt;/span&gt;&lt;span class=&quot;&quot;&gt; painfully broken ones that were dominant at the time.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ace-line&quot;&gt;&lt;span class=&quot;&quot;&gt;&lt;br /&gt;&lt;/span&gt;&lt;/div&gt;&lt;div id=&quot;magicdomid1367&quot; class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;The Internet has changed a lot since then.&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt; Messaging has moved significantly toward mobile apps.&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;T&lt;/span&gt;&lt;span class=&quot;&quot;&gt;he clients we were &lt;/span&gt;&lt;span class=&quot;&quot;&gt;competing with mostly died themselves.&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt; Even the services we were connecting to are closing down (&lt;/span&gt;&lt;a href=&quot;https://help.aol.com/articles/aim-discontinued&quot; title=&quot;AIM will be discontinued on December 15, 2017&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;AOL&lt;/span&gt;&lt;/a&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;, &lt;a href=&quot;http://ismsndeadyet.com/&quot; title=&quot;Is MSN dead yet?&quot;&gt;MSN&lt;/a&gt;, ...)&lt;/span&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z&quot;&gt;, or moved away from standard protocols (&lt;/span&gt;&lt;a href=&quot;https://developers.facebook.com/docs/chat/&quot;&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z&quot;&gt;Facebook&lt;/span&gt;&lt;/a&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z url&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z&quot;&gt;.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z&quot;&gt;&lt;br /&gt;&lt;/span&gt;&lt;/div&gt;&lt;div id=&quot;magicdomid1362&quot; class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;While we made a&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt; pretty good product, we never managed to attract a critical mass of&lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt; users, and we lost half of them when &lt;a href=&quot;https://developers.facebook.com/docs/chat/&quot; title=&quot;After April 30th, 2015 apps will no longer be able to access the service or API.&quot;&gt;the Facebook XMPP gateway was closed&lt;/a&gt;. Instantbird still has some uses (especially as an IRC client), but its user interface has aged significantly.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;&lt;br /&gt;&lt;/span&gt;&lt;/div&gt;&lt;div id=&quot;magicdomid1485&quot; class=&quot;ace-line&quot;&gt;&lt;span class=&quot;&quot;&gt;I don't think maintaining our infrastructure to support only a few&lt;/span&gt;&lt;span class=&quot;&quot;&gt; thousand users is a good use of my time, and I've lost motivation to&lt;/span&gt;&lt;span class=&quot;&quot;&gt; do it. &lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;While Instantbird regularly received code contributions from several people and had a nice and friendly community, nobody stood up to replace me and take care of our build infrastructure. This means we haven't been able to produce nightly builds for the last couple months, and are extremely unlikely to be able to ship a new release any time soon. It's time to announce that we are stopping development of Instantbird as a standalone product.&lt;/span&gt;&lt;/div&gt;&lt;div id=&quot;magicdomid1646&quot; class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;&lt;br /&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;The code base isn't dying though! A large part of it is shared with Thunderbird (since &lt;a href=&quot;https://blog.mozilla.org/thunderbird/2012/08/new-thunderbird-chat-do-not-track-and-much-more/&quot; title=&quot;The Mozilla Thunderbird Blog: New Thunderbird: Chat, Do Not Track and much more…&quot;&gt;it received chat support in 2012&lt;/a&gt;). Thunderbird is actively maintained, and has lots of users.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;&lt;br /&gt;&lt;/span&gt;&lt;/div&gt;&lt;div id=&quot;magicdomid1713&quot; class=&quot;ace-line&quot;&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;Instead of working on Instantbird, we'll refocus our energy on &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1409891&quot; title=&quot;Bug 1409891 - [meta] Improve the experience for users coming from Instantbird&quot;&gt;improving the chat features&lt;/a&gt; in Thunderbird, so that it becomes friendly for users who loved Instantbird and will seek a replacement.&lt;/span&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z&quot;&gt; This should allow us to focus on features and not worry about infrastructure that was sapping our energy and time. Thunderbird &lt;/span&gt;&lt;span class=&quot;author-a-z76zce2z76znz84zz85zz85zz66zz69zmyc3i&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;author-a-z66zz85ztez68zbz67z7z75zz84z6z74zkz65zz87zz77z&quot;&gt; the spiritual successor to Instantbird!&lt;/span&gt;&lt;/div&gt;</description>
+  </item>
+
+  <item>
+    <title>Project ideas wanted for Summer of Code 2016</title>
+    <link>http://blog.queze.net/post/2016/02/08/Project-ideas-wanted-for-Summer-of-Code-2016</link>
+    <guid isPermaLink="false">urn:md5:9b1697a461c2afbc19c5dc5dfcab5423</guid>
+    <pubDate>Mon, 08 Feb 2016 20:04:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;Google is running &lt;a href=&quot;https://developers.google.com/open-source/gsoc/&quot;&gt;&lt;span class=&quot;il&quot;&gt;Summer&lt;/span&gt; &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; &lt;span class=&quot;il&quot;&gt;Code&lt;/span&gt;&lt;/a&gt; again in 2016. Mozilla has had the pleasure &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; participating many years so far, and even though we weren't selected last year, we are hoping to participate again this year. In the next few weeks, we need to prepare a list &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; suitable projects to support our application.&lt;br /&gt;
+&lt;br /&gt;
+Can you think &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; a 3-month coding project you would love to guide a student through? This is your chance to get a student focusing on it for 3 months! &lt;span class=&quot;il&quot;&gt;Summer&lt;/span&gt; &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; &lt;span class=&quot;il&quot;&gt;Code&lt;/span&gt; is a great opportunity to introduce new people to your team and have them work on projects you care about but that aren't on the critical path to shipping your next release.&lt;br /&gt;
+&lt;br /&gt;
+Here are the conditions for the projects:&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;
+completing the project should take roughly 3 months &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; effort for a student;&lt;/li&gt;
+&lt;li&gt;any part &lt;span class=&quot;il&quot;&gt;of&lt;/span&gt; the Mozilla project (Firefox, Firefox OS, Thunderbird, Instantbird, SeaMonkey, Bugzilla, L10n, NSS, IT, and many more) can submit ideas, as long as they require coding work;&lt;/li&gt;
+&lt;li&gt;there is a clearly identified mentor who can guide the student through the project.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;
+If you have an idea, please put it on the &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode16:Brainstorming&quot;&gt;Brainstorming page&lt;/a&gt;, which is our idea development scratchpad. Please follow the instructions at the top.&lt;br /&gt;
+&lt;br /&gt;
+The deadline to submit project ideas and help us be selected by Google is February 19th.&lt;br /&gt;
+&lt;br /&gt;
+Note for students: the student application period starts on March 14th, but the sooner you start discussing project ideas with potential mentors, the better.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>What about search hijacking?</title>
+    <link>http://blog.queze.net/post/2015/11/02/What-about-search-hijacking</link>
+    <guid isPermaLink="false">urn:md5:8d0fe7c805adec64dfea674ed0f159e8</guid>
+    <pubDate>Tue, 03 Nov 2015 12:00:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;Some people may have noticed that lately my work has been concentrated on bugs with 'hijacking' in the status whiteboard, but we never really took the time to explain what the goals of this work are, or aren't.&lt;/p&gt;
+&lt;p&gt;What we call &quot;search hijacking&quot; is when a user's default search engine is changed without the user's intent, typically while the user is installing some other software on his system. Search hijacking is a very common phenomenon, and is causing a severely degraded user experience for the affected users; sometimes leading users to switch to another browser to stop searching with a search engine they never wanted and don't know how to change.&lt;/p&gt;
+&lt;p&gt;When the search service (the back-end code handling search engines) was initially created &lt;a title=&quot;Bug 317107 - New search service&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=317107&quot;&gt;about a decade ago&lt;/a&gt;, search hijacking wasn't a thing. Things were designed for maximum user customizability. Unfortunately, these days the ease of customization combined with the monetary incentives offered has made search a hijacking target.&lt;/p&gt;
+&lt;p&gt;The current situation is untenable for Firefox users, so we had to do something. Deciding what to do wasn't obvious, because the difference between the user customizing something and unwanted software writing things to disk isn't always as clear as we would like it to be.&lt;/p&gt;
+&lt;p&gt;Whatever we do, hijackers will be able to change their code to workaround our changes. In some way, this is an arms race. We can make changes every 6 weeks if needed. We have reasons to believe that it takes most hijackers several months to update their hacks and deploy them, as they need to be bundled with other software for downloads. Our first approach to the problem, especially while our resources to tackle this were very limited, was to do tiny changes every once in a while to breaks some hijacks and help our users for a few months. We didn't want to do pointless changes, but we could find a few things that didn't feel right in our code, and fixed them.&lt;/p&gt;
+&lt;p&gt;For example, we had some evidence that a significant number of users had modified yahoo.xml files in their application folder. Being able to hijack the default engine by just changing an URL in a plain XML file on the disk was just ridiculous, especially when almost every other non-binary file used by the browser is packed inside the omni.ja file. We fixed this in &lt;a title=&quot;Bug 1162569 - default engine files should be in the omni.ja file&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1162569&quot;&gt;bug 1162569&lt;/a&gt; for Firefox 40. Similarly, it was possible to change the default engine by dropping in the user's profile a file redefining the same engine. There is no way to end up in this situation 'naturally', because we refuse to install duplicate engines. The logical fix was to ensure that engines in the profile can't override built-in engines. We fixed this in &lt;a title=&quot;Bug 1109354 - prefer Firefox default engines over profile-installed plugins with the same name&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1109354&quot;&gt;bug 1109354&lt;/a&gt;, also for Firefox 40. This was also a good opportunity to add lots of tests about how engines are loaded.&lt;/p&gt;
+&lt;p&gt;Something seriously limiting our ability to correctly attack the problem was the lack of good data. We found the evidence of modified yahoo.xml files in the wild almost by accident, while looking at incoherent default engine data we received in FHR. In parallel to the fixes mentioned above, we also introduced a better data collection mechanism, with the &lt;a title=&quot;Bug 1164159 - Send information about the default search engines through Telemetry&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1164159&quot;&gt;addition of a telemetry probe&lt;/a&gt; recording details about how the current default engine has been loaded.&lt;/p&gt;
+&lt;p&gt;I haven't been able to look at release-user data collected through this new telemetry probe yet (I intend to do so soon!), but a quick analysis of the early data we got from nightly and aurora users revealed that a non-trivial amount of users had no engine at all, resulting in search features being completely broken for them. This situation can happen if the hijackers removed all the other 'competing' engines to ensure they are the only one, and then got removed themselves, eg. due to one of our previous fixes. We addressed this problem in &lt;a title=&quot;Bug 438599 - the currentEngine attribute of nsIBrowserSearchService should never be null&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=438599&quot;&gt;bug 438599&lt;/a&gt; for Firefox 43, by unhiding automatically the original default engine when no visible engine is left.&lt;/p&gt;
+&lt;p&gt;A major change that is coming soon to Firefox is required &lt;a href=&quot;https://wiki.mozilla.org/Add-ons/Extension_Signing&quot;&gt;add-on signing&lt;/a&gt;. This is a game changer for hijacking, because now anything that lets malware with disk access insert unsigned-code that changes Firefox's behavior is explicitly a bug. This means we are now in a position to close lots of doors that were wide open, to ensure the control is in the hands of our users, not hijackers. There are 2 supported ways to install new engines: either the user does it through the Firefox UI (eg. using OpenSearch discovery on a website), or it's done by a signed add-on. Any other way left to install a search engine and set it as the default is something we need to look into.&lt;/p&gt;
+&lt;p&gt;In order to better enforce this, we need to be reasonably confident that the data from the user's profile has actually been written due to intentional user actions. The next step of our hijacking remediation work is to cleanup the way search-related data is stored in user profiles. We used to store 2 JSON files (one cache file dismissed after each update, and one file with metadata), in addition to a plain xml file for each user-installed engine. This made it easy to mess either with the xml files (just dropping in the folder an xml file in the open search format was enough to install an engine) or with the metadata. In &lt;a title=&quot;Bug 1203167 - Store user-installed search plugins in a JSON file and stop loading [profile]/searchplugins/*.xml&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1203167&quot;&gt;bug 1203167&lt;/a&gt; (just landed on nightly), I'm changing the profile storage so that everything is in a single file. The data is stored in a JSON format, but the file is written to disk using OS.File's compression feature, which in addition to reducing the file size on disk will also make the file resistant to dumb search &amp;amp; replace attacks. The important data stored in the file (eg. the name of the user-selected default engine) is protected from tampering using verification hashes. While these hashes are by no way meant to be cryptographically secure, they should be unique to each profile, and so make tampering harder. Changing the storage format was also an opportunity to save slightly more data about how users installed engines. For example, if an engine was installed from OpenSearch discovery, we will remember the hostname of the website from which it was downloaded.&lt;/p&gt;
+&lt;p&gt;We are not done. We have a few more doors to close. We also don't expect to ever be completely resistant to hijacking, as an attacker with local admin access can do whatever. We mostly aim to make hijacking hard enough that it will require some (minimal) engineering skills to do it. Dropping a file on disk or doing a search &amp;amp; replace on the default engine's URL shouldn't be enough. It should require running local code. We can’t protect users from all their mistakes, but we can draw a line between malware-behavior and user-customization that's clear enough for antivirus vendors to enforce it for their users.&lt;/p&gt;
+&lt;p&gt;We are still working on preventative measures. But a few releases from now, we can expect to start offering curative measures. With Firefox 45 we'll start recording information about engines origin. At some point (currently targeting Firefox 46), we could offer users who have non-default engines of unknown origin an opportunity to check their search settings and revert to the original default if they don't remember changing their default engine themselves. UX is currently thinking this through.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>The World's Biggest Eye Contact Experiment - Lille</title>
+    <link>http://blog.queze.net/post/2015/10/17/The-World-s-Biggest-Eye-Contact-Experiment-Lille</link>
+    <guid isPermaLink="false">urn:md5:942ec4b668f1234846c81b0b95f19756</guid>
+    <pubDate>Sat, 17 Oct 2015 13:21:00 +0200</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    
+    <description>    &lt;p&gt;Hier soir j'ai passé la soirée à l'&lt;a href=&quot;https://www.facebook.com/events/1828196594073461/&quot;&gt;édition de Lille&lt;/a&gt; du &lt;a href=&quot;http://www.eyecontactexperiment.com/&quot;&gt;World's Biggest Eye Contact Experiment.&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Malgré la pluie, je suis resté toute la soirée. De 17h30 à plus de 20h30. J'ai eu de très nombreux contacts visuels avec de nombreux-ses inconnu-e-s. Je n'ai pas vu le temps passer, et ai rarement attendu plus de 2 ou 3 minutes entre 2 personnes s'asseyant en face de moi. Les gens sont incroyablement beaux quand on prend le temps de les regarder.&lt;br /&gt;Chaque contact visuel a été différent. Chaque regard exprime quelque chose d'unique. Ce qui passe dans un regard est souvent difficile à exprimer avec des mots. Parfois le contact est très intense sans qu'il y ait de mots échangés entre nous sauf &quot;bonjour&quot; et &quot;merci&quot;. Parfois il se termine par une petite discussion. Quelques exemples ont été plus marquants que d'autres.&lt;br /&gt;En voici un :&lt;br /&gt;Je m'installe en face de J., qui demande aussitôt à toucher mes genoux ; elle dit qu'elle est plus à l'aise avec un contact tactile en plus du contact visuel. J'accepte, puis change d'avis et décide de lui prendre les mains au lieu de la laisser les poser sur mes genoux. Nous nous regardons. Elle semble apprécier, même si quelque chose semble la perturber un peu. Elle me dit :&lt;br /&gt;- ton regard est bizarre. Il y a quelque chose d'inhabituel.&lt;br /&gt;- ah ?&lt;br /&gt;- oui, j'arrive pas à trouver quoi.&lt;br /&gt;- si tu trouves tu me diras.&lt;br /&gt;Le silence revient. Nous restons perdus dans le regard l'un de l'autre. Soudain son visage s'illumine : elle a trouvé. Elle dit &quot;Ton regard est doux.&quot; et quelques secondes plus tard, elle ajoute &quot;il est vrai.&quot; Notre échange visuel se termine bientôt lorsqu'elle dit &quot;Je peux avoir un câlin ?&quot;. On se lève. On s'enlace. C'est le câlin le plus tendre que j'ai reçu (et donné ?) depuis très longtemps.&lt;/p&gt;
+&lt;p&gt;Merci à J., qui se reconnaîtra ou pas.&lt;/p&gt;
+&lt;p&gt;Merci à tous les autres, nombreux. Merci aux organisateurs.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Mozilla not accepted for Google Summer of Code 2015</title>
+    <link>http://blog.queze.net/post/2015/03/03/Mozilla-not-accepted-for-Google-Summer-of-Code-2015</link>
+    <guid isPermaLink="false">urn:md5:94055dd39fc4e453b226038dd4457d4e</guid>
+    <pubDate>Tue, 03 Mar 2015 10:56:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    As you may have already seen, Mozilla is not in the list of &lt;a href=&quot;https://www.google-melange.com/gsoc/org/list/public/google/gsoc2015&quot;&gt;organizations accepted for Google Summer of Code 2015&lt;/a&gt;.&lt;br /&gt;&lt;br /&gt;People who have observed the list carefully may have noticed that there are fewer accepted organizations this year: 137 (down from &lt;a href=&quot;https://www.google-melange.com/gsoc/org/list/public/google/gsoc2014&quot;&gt;190 in 2014&lt;/a&gt; and &lt;a href=&quot;https://www.google-melange.com/gsoc/org/list/public/google/gsoc2013&quot;&gt;177 in 2013&lt;/a&gt;). Other organizations that have participated successfully several times are also not in the 2015 list (eg. Linux Foundation, Tor, ...).&lt;br /&gt;&lt;br /&gt;After a quick email exchange with Google last night, here is the additional information I have:&lt;br /&gt;&lt;ul&gt;&lt;li&gt;not accepting Mozilla was a difficult decision for them. It is not the result of a mistake on our part or an accident on their side.&lt;/li&gt;
+&lt;li&gt;there's an assumption that not participating for one year would not be as damaging for us as it would be for some other organizations, due to us having already participated many times.&lt;/li&gt;
+&lt;li&gt;this event doesn't affect negatively our chances of being selected next year, and we are encouraged to apply again.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;br /&gt;This news has been a surprise for me. I am disappointed, and I'm sure lots of people reading this are disappointed too. I would like to thank all the people who considered participating this year with Mozilla, and especially all the Mozillians who volunteered to mentor and contributed great project ideas. I would also like to remind students that while Summer of Code is a great opportunity to contribute to Mozilla, it's &lt;a href=&quot;http://www.whatcanidoformozilla.org/#!/progornoprog/proglang&quot;&gt;not the only one&lt;/a&gt;. Feel free to contact mentors if you would like to work on some of the suggested ideas anyway.&lt;br /&gt;&lt;br /&gt;Let's try again next year!</description>
+  </item>
+
+  <item>
+    <title>FOSDEM 2015 slides - What's new in Firefox?</title>
+    <link>http://blog.queze.net/post/2015/02/11/FOSDEM-2015-slides-What-s-new-in-Firefox</link>
+    <guid isPermaLink="false">urn:md5:3c26f6ab09b46e1997f589eb70dcc3ef</guid>
+    <pubDate>Wed, 11 Feb 2015 15:48:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;This year at FOSDEM I talked about Firefox. I summarized the major changes that have been made to Firefox in 2014, and what our plans are for 2015.&lt;/p&gt;
+&lt;p&gt;Here are the slides of my &lt;a href=&quot;https://fosdem.org/2015/schedule/event/whats_new_in_firefox/&quot;&gt;FOSDEM presentation&lt;/a&gt;:&lt;br /&gt;
+&lt;a title=&quot;What's new in Firefox? - FOSDEM2015 slides&quot; href=&quot;https://people.mozilla.org/~fqueze2/slides/fosdem2015/&quot;&gt;&lt;img alt=&quot;What's new in Firefox? What happened in 2014? What's the plan for 2015? FOSDEM 2015, by Florian Quèze&quot; src=&quot;http://blog.queze.net/public/fosdem2015-cover-slide.png&quot; /&gt;&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Project ideas wanted for Summer of Code 2015</title>
+    <link>http://blog.queze.net/post/2015/01/22/Project-ideas-wanted-for-Summer-of-Code-2015</link>
+    <guid isPermaLink="false">urn:md5:89db33e9abf4535471926eca140fda5d</guid>
+    <pubDate>Thu, 22 Jan 2015 20:52:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;div class=&quot;post-content&quot;&gt;&lt;p&gt;Google is &lt;a title=&quot; Google Summer of Code 2015 and Google Code-in 2014 are on!&quot; href=&quot;http://google-opensource.blogspot.fr/2014/10/google-summer-of-code-2015-and-google.html&quot;&gt;running Summer of Code again in 2015&lt;/a&gt;.
+Mozilla has had the pleasure of participating every year so far, and we
+are hoping to participate &lt;a href=&quot;https://wiki.mozilla.org/SummerOfCode&quot;&gt;again&lt;/a&gt; this year. In the next few weeks, we need
+to prepare a list of suitable projects to support our application.&lt;br /&gt;
+&lt;br /&gt;&lt;strong&gt;&lt;strong&gt;Can you think of a 3-month coding project you would love to guide a student through?&lt;/strong&gt;&lt;/strong&gt; This is your chance to get a student
+focusing on it for 3 months! Summer of Code is a great opportunity to introduce new people to
+your team and have them work on
+projects you care about but that aren't on the critical path to shipping your next release.&lt;br /&gt;&lt;br /&gt;Here are the conditions for the projects:&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;completing the project should take roughly 3 months of effort for a student;&lt;/li&gt;
+&lt;li&gt;any part of the Mozilla project (Firefox, Firefox OS, Thunderbird,
+Instantbird, SeaMonkey, Bugzilla, L10n, NSS, IT, and many more) can
+submit ideas, as long as they require coding work;&lt;/li&gt;
+&lt;li&gt;
+there is a clearly identified mentor who can guide the student through the project.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;br /&gt;If
+you have an idea, please put it on the &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode15:Brainstorming&quot;&gt;Brainstorming page&lt;/a&gt;, which is our
+idea development scratchpad. Please read the instructions at the top –
+following them vastly increases chances of your idea getting added
+to the &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode15&quot;&gt;formal Ideas page&lt;/a&gt;.&lt;br /&gt;
+&lt;br /&gt;The deadline to submit project ideas and help us be selected by Google is February 20th.&lt;/p&gt;
+&lt;p&gt;Note for students: the student application period starts on March 16th, but the sooner you start discussing project ideas with potential mentors, the better.&lt;br /&gt;&lt;br /&gt;Please feel free to discuss with me any question you may have related to Mozilla's participation in Summer of Code. Generic Summer of Code questions are likely already answered in the &lt;a title=&quot; Google Summer of Code 2015 Frequently Asked Questions &quot; href=&quot;https://www.google-melange.com/gsoc/document/show/gsoc_program/google/gsoc2015/help_page&quot;&gt;FAQ&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;</description>
+  </item>
+
+  <item>
+    <title>Firefox is awesome</title>
+    <link>http://blog.queze.net/post/2014/07/27/Firefox-is-awesome</link>
+    <guid isPermaLink="false">urn:md5:533d3601d2c15f2311e17c0ac291b418</guid>
+    <pubDate>Sun, 27 Jul 2014 22:15:00 +0200</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;&quot;&lt;em&gt;Hey,
+you know what? Firefox is awesome!&lt;/em&gt;&quot; someone exclaimed at the other end
+of the &lt;a title=&quot;La Coroutine&quot; href=&quot;http://www.lacoroutine.org/&quot;&gt;coworking space&lt;/a&gt; a few weeks ago. This piqued my curiosity, and I
+moved closer to see what she was so excited about.&lt;/p&gt;
+&lt;p&gt;When
+I saw the feature she was delighted of finding, it reminded me a
+similar situation several years ago. In high school, I was trying to
+convince a friend to switch from IE to Mozilla. The arguments about
+respecting web standards didn't convince him. He tried Mozilla anyway to
+please me, and found one feature that excited him.&lt;br /&gt;
+He
+had been trying to save some images from webpages, and for some reason
+it was difficult to do (possibly because of context menu hijacking,
+which was common at the time, or maybe because the images were displayed
+as a background, …). He had even written some Visual Basic code to
+parse the saved HTML source code and find the image urls, and then
+downloaded them, but the results weren't entirely satisfying.&lt;br /&gt;
+Now
+with Mozilla, he could just right click, select &quot;View Page Info&quot;, click
+on the &quot;Media&quot; tab, and find a list of all the images of the page. I
+remember how excited he looked for one second, until he clicked a
+background image in the list and the preview stayed blank; he then
+clicked the &quot;Save as&quot; button anyway and… nothing happened. Turns out
+that &quot;Save as&quot; button was just producing an error in the Error Console.
+He then looked at me, very disappointed, and said that my Mozilla isn't
+ready yet.&lt;br /&gt;
+After that disappointment, I didn't insist much on him using Mozilla instead of IE (I think he did switch anyway a few weeks or months later).&lt;/p&gt;
+&lt;p&gt;A few months later, as I had time during summer vacations, I tried to
+create an add-on for the last thing I could do with IE but not Firefox:
+list the hostnames that the browser connects to when loading a page (the
+add-on, &lt;a href=&quot;https://addons.mozilla.org/en-US/firefox/addon/view-dependencies/&quot;&gt;View Dependencies&lt;/a&gt;, is on AMO). I used this to maintain a &lt;a href=&quot;http://en.wikipedia.org/wiki/Hosts_%28file%29&quot;&gt;hosts file&lt;/a&gt; that was blocking ads on the network's gateway.&lt;br /&gt;
+Working
+on this add-on project caused me to look at the existing Page Info code
+to find ideas about how to look through the resources loaded by the
+page. While doing this, I stumbled on the problem that was causing
+background image previews to not be displayed. Exactly 10 years ago, I
+created a patch, created a bugzilla account (I had been lurking on
+bugzilla for a while already, but without creating an account as I
+didn't feel I should have one until I had something to contribute), and
+&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=229441#c12&quot;&gt;attached the patch&lt;/a&gt; to the existing &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=229441&quot;&gt;bug&lt;/a&gt; about this background preview issue.&lt;br /&gt;
+Two days later, the patch was reviewed (thanks db48x!), I addressed the
+review comment, attached a new patch, and it was checked-in.&lt;br /&gt;
+I remember how excited I was to verify the next day that the bug was gone
+in the next nightly, and how I checked that the code in the new nightly
+was actually using my patch.&lt;/p&gt;
+&lt;p&gt;A couple months later, I &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=239472&quot;&gt;fixed the &quot;Save as&quot; button&lt;/a&gt; too in time for Firefox 1.0.&lt;/p&gt;
+&lt;p&gt;Back to 2014. The reason why someone in my coworking space was finding
+Firefox so awesome is that &quot;&lt;em&gt;You can click &quot;View Page Info&quot;, and then
+view all the images of the page and save them.&lt;/em&gt;&quot; Wow. I hadn't heard
+anybody talking to me about Page Info in years. I did use it a lot
+several years ago, but don't use it that much these days. I do agree
+with her that &lt;strong&gt;Firefox is awesome&lt;/strong&gt;, not really because it can save images
+(although that's a great feature other browsers don't have), but &lt;strong&gt;because
+anybody can make it better&lt;/strong&gt; for his/her own use, and by doing so making
+it awesome &lt;strong&gt;for millions of other people&lt;/strong&gt; now but also in the future. Like
+I did, ten years ago.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Converting old Mac minis into CentOS Instantbird build slaves</title>
+    <link>http://blog.queze.net/post/2014/07/25/Converting-old-Mac-minis-into-CentOS-Instantbird-build-slaves</link>
+    <guid isPermaLink="false">urn:md5:2db95fe73b4c893332b305ae8950eaa8</guid>
+    <pubDate>Fri, 25 Jul 2014 23:24:00 +0200</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;A while ago, I received a few &lt;a href=&quot;http://armenzg.blogspot.de/2014/05/do-you-need-used-mac-mini-for-your.html&quot;&gt;retired Mozilla minis&lt;/a&gt;. Today 2 of them started their new life as CentOS6 build slaves for Instantbird, which means &lt;a href=&quot;http://blog.instantbird.org/2014/07/linux-nightly-builds-back/&quot;&gt;we now have Linux nightlies again&lt;/a&gt;! Our previous Linux build slave, running CentOS5, was no longer able to build nightlies based on the current mozilla-central code, and this is the reason why we haven't had Linux nightlies since March. We know it's been a long wait, but to help our dear Linux testers forgive us, we started offering 64bit nightly builds!&lt;/p&gt;
+&lt;p&gt;For the curious, and for future reference, here are the steps I followed to install these two new build slaves:&lt;/p&gt;
+&lt;h2&gt;Partition table&lt;/h2&gt;
+&lt;p&gt;The Mac minis came with a GPT partition table and an hfs+ partition that we don't want. While the CentOS installer was able to detect them, the grub it installed there didn't work. The solution was to convert the GPT partition table to the MBR older format. To do this, boot into a modern linux distribution (I used an Ubuntu 13.10 live dvd that I had around), install &lt;code&gt;gdisk&lt;/code&gt; (&lt;code&gt;sudo apt-get update &amp;amp;&amp;amp; sudo apt-get gdisk&lt;/code&gt;) and use it to edit the disk's partition table:&lt;/p&gt;
+
+&lt;p&gt;&lt;code&gt;sudo gdisk /dev/sda&lt;/code&gt;&lt;br /&gt;Press '&lt;code&gt;r&lt;/code&gt;' to start recovery/transformation, '&lt;code&gt;g&lt;/code&gt;' to convert from GPT to MBR, '&lt;code&gt;p&lt;/code&gt;' to see the resulting partition table, and finally '&lt;code&gt;w&lt;/code&gt;' to write the changes to disk (instructions initially from &lt;a href=&quot;http://www.firewing1.com/blog/2012/03/05/how-convert-gpt-disk-layout-ms-dosmbr-layout-without-data-loss-and-gigabyte-hybrid&quot;&gt;here&lt;/a&gt;).&lt;br /&gt;Exit gdisk.&lt;br /&gt;Now you can check the current partition table using gparted. At this point I deleted the hfs+ partition.&lt;/p&gt;
+
+&lt;h2&gt;Installing CentOS&lt;/h2&gt;
+&lt;p&gt;The version of CentOS needed to use the current Mozilla build tools is CentOS 6.2. We tried before using another (slightly newer) version, and we never got it to work.&lt;/p&gt;
+&lt;p&gt;Reboot on a CentOS 6.2 livecd (press the '&lt;code&gt;c&lt;/code&gt;' key at startup to force the mac mini to look for a bootable CD).&lt;br /&gt;Follow the instructions to install CentOS on the hard disk.&lt;br /&gt;I customized the partition table a bit (50000MB for &lt;code&gt;/&lt;/code&gt;, 2048MB of swap space, and the rest of the disk for &lt;code&gt;/home&lt;/code&gt;).&lt;/p&gt;
+&lt;p&gt;The only non-obvious part of the CentOS install is that the boot loaded needs to be installed on the MBR rather than on the partition where the system is installed. When the installer asks where grub should be installed, set it to /dev/sda (the default is /dev/sha2, and that won't boot). Of course I got this wrong in my first attempts.&lt;/p&gt;
+&lt;h2&gt;Installing Mozilla build dependencies&lt;/h2&gt;
+&lt;p&gt;First, install an editor that is usable to you. I typically use emacs, so: &lt;code&gt;sudo yum install emacs&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;The Mozilla Linux build slaves use a specifically tweaked version of gcc so that the produced binaries have low runtime dependencies, but the compiler still has the build time feature set of gcc 4.7. If you want to use something as old as CentOS6.2 to build, you &lt;strong&gt;need&lt;/strong&gt; this specific compiler.&lt;/p&gt;
+&lt;p&gt;The good thing is, there's a yum repository publicly available where all the customized mozilla packages are available. To install it, create a file named &lt;code&gt;/etc/yum.repos.d/mozilla.repo&lt;/code&gt; and make it contain this:&lt;/p&gt;
+&lt;pre&gt;[mozilla]
+name=Mozilla
+baseurl=http://puppetagain.pub.build.mozilla.org/data/repos/yum/releng/public/CentOS/6/&lt;em&gt;x86_64&lt;/em&gt;/
+enabled=1
+gpgcheck=0&lt;/pre&gt;&lt;p&gt;Adapt the &lt;code&gt;baseurl&lt;/code&gt; to finish with &lt;code&gt;i386&lt;/code&gt; or &lt;code&gt;x86_64&lt;/code&gt; depending on whether you are making a 32 bit or 64 bit slave.&lt;/p&gt;
+&lt;p&gt;After saving this file, you can check that it had the intended effect by running this comment to list the packages from the mozilla repository: &lt;code&gt;repoquery -q --repoid=mozilla -a&lt;/code&gt;&lt;br /&gt;&lt;br /&gt;You want to install the version of gcc473 and the version of mozilla-python27 that appear in that list.&lt;/p&gt;
+&lt;p&gt;You also need several other build dependencies. &lt;a href=&quot;https://developer.mozilla.org/en-US/&quot;&gt;MDN &lt;/a&gt;has &lt;a href=&quot;https://developer.mozilla.org/en-US/docs/Mozilla/Developer_guide/Build_Instructions/Linux_Prerequisites#RedHat_Enterprise_Linux_%28RHEL%29.2FCentOS.2FFedora&quot;&gt;a page listing them&lt;/a&gt;:&lt;/p&gt;
+&lt;code&gt;yum groupinstall 'Development Tools' 'Development Libraries' 'GNOME Software Development'&lt;/code&gt;&lt;br /&gt;
+&lt;code&gt;yum install mercurial autoconf213 glibc-static libstdc++-static yasm wireless-tools-devel mesa-libGL-devel alsa-lib-devel libXt-devel gstreamer-devel gstreamer-plugins-base-devel pulseaudio-libs-devel&lt;/code&gt;&lt;p&gt;
+Unfortunately, two dependencies were missing on that list (I've now fixed the page):
+&lt;br /&gt;&lt;code&gt;yum install gtk2-devel dbus-glib-devel&lt;/code&gt;&lt;/p&gt;
+
+&lt;p&gt;At this point, the machine should be ready to build Firefox.&lt;/p&gt;
+&lt;p&gt;Instantbird, because of libpurple, depends on a few more packages:&lt;br /&gt;&lt;code&gt;yum install avahi-glib-devel krb5-devel&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;And it will be useful to have ccache:&lt;br /&gt;
+&lt;code&gt;yum install ccache&lt;/code&gt;&lt;/p&gt;
+&lt;h2&gt;Installing the buildbot slave&lt;/h2&gt;
+&lt;p&gt;First, install the buildslave command, which unfortunately doesn't come as a yum package, so you need to install easy_install first:&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;yum install python-setuptools python-devel mpfr&lt;br /&gt;easy_install buildbot-slave&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;python-devel and mpfr here are build time dependencies of the buildbot-slave package, and not having them installed will cause compiling errors while attempting to install buildbot-slave.&lt;/p&gt;
+&lt;p&gt;We are now ready to actually install the buildbot slave. First let's create a new user for buildbot:&lt;/p&gt;
+
+&lt;code&gt;&lt;p&gt;adduser buildbot&lt;br /&gt;su buildbot&lt;br /&gt;cd /home/buildbot&lt;/p&gt;
+
+&lt;/code&gt;&lt;p&gt;Then the command to create the local slave is:&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;buildslave create-slave --umask=022 /home/buildbot/buildslave buildbot.instantbird.org:9989 linux-s&lt;em&gt;N password&lt;/em&gt;&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;The buildbot slave will be significantly more useful if it starts automatically when the OS starts, so let's edit the crontab (&lt;code&gt;crontab -e&lt;/code&gt;) to add this entry:&lt;br /&gt;&lt;code&gt;@reboot PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/buildslave start /home/buildbot/buildslave&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;The reason why the PATH environment variable has to be set here is that the default path doesn't contain /usr/local/bin, but that's where the mozilla-python27 packages installs python2.7 (which is required by &lt;code&gt;mach&lt;/code&gt; during builds).&lt;/p&gt;
+&lt;p&gt;One step in the Instantbird builds configured on our buildbot use &lt;code&gt;hg clean --all&lt;/code&gt; and this requires the purge mercurial extension to be enabled, so let's edit &lt;code&gt;~buidlbot/.hgrc&lt;/code&gt; to look like this:&lt;br /&gt;&lt;code&gt;$ cat ~/.hgrc &lt;br /&gt;[extensions]&lt;br /&gt;purge =&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Finally, ssh needs to be configured so that successful builds can be uploaded automatically. Copy and adapt &lt;code&gt;~buildbot/.ssh&lt;/code&gt; from an existing working build slave. The files that are needed are &lt;code&gt;id_dsa&lt;/code&gt; (the ssh private key) and &lt;code&gt;known_hosts&lt;/code&gt; (so that ssh doesn't prompt about the server's fingerprint the first time we upload something).&lt;/p&gt;
+&lt;p&gt;Here we go, working Instantbird linux build slaves! Figuring out all these details for our first CentOS6 slave took me a few evenings, but doing it again on the second slave was really easy.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Summer of Code 2014 projects</title>
+    <link>http://blog.queze.net/post/2014/05/20/Summer-of-Code-2014-projects</link>
+    <guid isPermaLink="false">urn:md5:3789d0d71eaa50aaf620e5942dad00d7</guid>
+    <pubDate>Tue, 20 May 2014 16:50:00 +0200</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;The coding period is starting for Google Summer of Code 2014. I am pleased to list the 28 projects (7 more than last year!) that are mentored this year under the Mozilla banner.&lt;/p&gt;
+&lt;p&gt;The title of each project is linked to the location where the student will be posting weekly updates on their progress, if you want to follow along with a project you are interested in. I’m sure they would appreciate any help or advice you have :-) Please help them write useful code during the summer!&lt;/p&gt;
+&lt;table&gt;
+&lt;tbody&gt;&lt;tr&gt;&lt;th&gt;Project Title
+&lt;/th&gt;&lt;th&gt;Student
+&lt;/th&gt;&lt;th&gt;Mentor
+&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://www.iakshay.net/google-summer-of-code/&quot;&gt;MDN – Bug Fixing and Polishing&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Akshay Aurora
+&lt;/td&gt;&lt;td&gt;David Walsh
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://andregarzia.com/pages/en/blog/&quot;&gt;Firefox OS Games Resources&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Andre Alves Garzia
+&lt;/td&gt;&lt;td&gt;Soledad Penades
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;https://wiki.mozilla.org/SpeechRTC_-_Speech_enabling_the_open_web&quot;&gt;Development of both online as offline speech recognition to B2G and Firefox&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Andre Natal
+&lt;/td&gt;&lt;td&gt;Guilherme Gonçalves
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://meemoo.org/blog&quot;&gt;Porting key Meemoo modules to NoFlo&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Vilson Vieira
+&lt;/td&gt;&lt;td&gt;Forrest Oliphant
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://pankajmalhotra.com/&quot;&gt;Functional Test Suite and Features for QA Taskboard - One and Done&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Pankaj Malhotra
+&lt;/td&gt;&lt;td&gt;Bob Silverberg
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://codingowl.tumblr.com/gsoc2014&quot;&gt;Implement Zest recorder and runner &lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Sunny Gogoi
+&lt;/td&gt;&lt;td&gt;Simon Bennetts
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Improve font handling and text shaping in Servo
+&lt;/td&gt;&lt;td&gt;Patryk Obara
+&lt;/td&gt;&lt;td&gt;Patrick Walton
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://nitsurat.acm.org/gargsms/&quot;&gt;Add learning capability in the Gaia Keyboard prediction&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Sukant Garg
+&lt;/td&gt;&lt;td&gt;Jan Jongboom
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://blog.gabrielivanica.com/&quot;&gt;Browsercast&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Gabriel Ivanica
+&lt;/td&gt;&lt;td&gt;Greg Wilson
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;https://wiki.mozilla.org/User:Ishitva&quot;&gt;Migrate from YUI2 to YUI3 . Bug 453268&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Ishitva Goel
+&lt;/td&gt;&lt;td&gt;Byron Jones
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://yesitsyash.blogspot.in/search/label/google%20summer%20of%20code&quot;&gt;Implement Speech Synthesis on Desktop Firefox&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Yashasvi Girdhar
+&lt;/td&gt;&lt;td&gt;Eitan
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://sigwinch.wordpress.com/&quot;&gt;Add markdown support to Bugzilla&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Koosha Khajehmoogahi
+&lt;/td&gt;&lt;td&gt;David Lawrence
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://rishav006.wordpress.com/&quot;&gt;Improved messaging functionality and interaction in the SMS app&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Kumar Rishav
+&lt;/td&gt;&lt;td&gt;Gabriele Svelto
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://me-levens.rhcloud.com/&quot;&gt;Update Lightning Invitations to Latest Specification&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Malintha Fernando
+&lt;/td&gt;&lt;td&gt;Mohit Kanwal
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://benjamin.smedbergs.us/weekly-updates.fcgi/user/manishearth%40gmail.com&quot;&gt;Implement XMLHttpRequest in Servo&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Manish Goregaokar
+&lt;/td&gt;&lt;td&gt;Josh Matthews
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://mayanktg.github.io&quot;&gt;Instantbird: WebRTC Support&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Mayank Kumar
+&lt;/td&gt;&lt;td&gt;BenediktP
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://blog.nhnt11.com/&quot;&gt;Instantbird: Indexed Chat History and Infinite Conversation Scrollback&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Nihanth Subramanya
+&lt;/td&gt;&lt;td&gt;aleth
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://piotr.banaszkiewicz.org/tags/gsoc/&quot;&gt;Peer instruction on the Web&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Piotr Banaszkiewicz
+&lt;/td&gt;&lt;td&gt;mhoye
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://abyteaday.quora.com/&quot;&gt;Implementation of SVG Backend for PDF.js&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Pramodh KP
+&lt;/td&gt;&lt;td&gt;yury
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://blog.121n3.com/&quot;&gt;A Desktop Environment based on B2G&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Towfique Anam
+&lt;/td&gt;&lt;td&gt;Fabrice Desré
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://blog.rgaiacs.com/tags/gsoc2014.html&quot;&gt;Math virtual keyboard&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Raniere Silva
+&lt;/td&gt;&lt;td&gt;Salva
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://summeroflightning.wordpress.com/&quot;&gt;Improve Calendar Backends&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Reid Anderson
+&lt;/td&gt;&lt;td&gt;Philipp Kewisch
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://www.wiredcrow.com/?page_id=104&quot;&gt;Kitherder, web application for the Security Mentorships program&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Renee Cheung
+&lt;/td&gt;&lt;td&gt;Yvan Boily
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://sawrubh.tumblr.com/&quot;&gt;FileLinks in IMs / File transfer&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Saurabh Anand
+&lt;/td&gt;&lt;td&gt;clokep
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://sshagarwal.blogspot.fr/&quot;&gt;Thunderbird - Make the unit test framework work with maildir mailbox format&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Suyash Agarwal
+&lt;/td&gt;&lt;td&gt;R Kent James
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;http://tharshan-gsoc.logdown.com/&quot;&gt;Mozilla Intellego -- Terminology-driven automatic translation of web sites.&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Tharshan Muthulingam
+&lt;/td&gt;&lt;td&gt;Jeff
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;https://wiki.mozilla.org/Jetpack/e10s&quot;&gt;Implement Electrolysis Support for Addon SDK&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Tomislav Jovanovic
+&lt;/td&gt;&lt;td&gt;gozala
+&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;https://vaibhavag.wordpress.com/&quot;&gt;Mochitest Failure Investigator&lt;/a&gt;
+&lt;/td&gt;&lt;td&gt;Vaibhav Agrawal
+&lt;/td&gt;&lt;td&gt;joelmaher
+&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;</description>
+  </item>
+
+  <item>
+    <title>Thoughts about mentoring Summer of Code students</title>
+    <link>http://blog.queze.net/post/2014/04/22/Thoughts-about-mentoring-Summer-of-Code-students</link>
+    <guid isPermaLink="false">urn:md5:f988c1a1e11d55d66fbc4b715c02da18</guid>
+    <pubDate>Tue, 22 Apr 2014 22:24:00 +0200</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;div class=&quot;&quot; id=&quot;magicdomid4&quot;&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;I've
+mentored Google Summer of Code students 3 years in a row, and I would
+like to share with new GSoC mentors what I've learned, in the hope that
+it can help them get more out of the summer. I'm going to assume that
+most mentors share these 3 goals:&lt;/span&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;get usable code at the end of the summer&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;train long term contributors who will stay active after the end of the summer&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;avoid spending disproportionate amounts of time mentoring.&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;&lt;div class=&quot;&quot; id=&quot;magicdomid10&quot;&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;I
+can't overstate how important it is to give the student good working
+habits from the very beginning. If you setup a good working relationship
+from the beginning, you are on for an awesome summer. If you let a
+student do things that frustrate you without sending immediate feedback
+about it, you'll both suffer during the whole summer.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;&quot; id=&quot;magicdomid12&quot;&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;Here are some frequent problems that are likely to happen if you don't pay enough attention in the beginning:&lt;/span&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;Because of the way school works, students are used to hiding their work
+until it's ready to be evaluated. Training them to show
+work-in-progress code so that you can provide early feedback and
+effectively help them takes time. You'll likely need to ask &quot;show me the
+code, please&quot; several times, encourage them, and comfort them that it's
+OK to show unfinished non-working code.&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;Students are used to receiving feedback from one person, and are likely
+to send their work only to their mentor when requesting feedback or
+expecting evaluation. Encourage the student to discuss the project with
+all the relevant people and more generally to interact with the
+community; avoid private discussion of technical matters. Doing this has
+2 interesting consequences: the time you'll spend mentoring the student
+will be dramatically reduced because the mentoring load will be spread
+across all your team (for me this often meant that when my student asked
+a question on IRC, he received a good and timely answer before I had
+even read the question!), and the student will feel like he's part of
+your team, which increases the likelihood of staying around after the
+summer.&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;Unless given specific directions, students tend to work on a branch or
+on a repository somewhere, and think about merging their code or getting
+a review only at the end of the summer. It's common to see student
+applications where the schedule says that they will do all the coding
+work, and then get a review during the last week of the summer to land
+the code. Experienced Mozilla developers knows there's no way sending a
+several-months-of-work-worth patch to someone's review queue and
+expecting a timely review will work. But students usually dramatically
+underestimate both the time it takes to get a review AND the time it
+takes to address the feedback (probably because at school they hand
+their work and only expect a grade, or a pass/fail in return). As a
+mentor it's your job to ensure they get their code through review. Urge
+students to write small patches, and get them reviewed as soon as
+possible. Students (and other developers ;)) will be tempted to 'just
+add one more little feature before attaching the patch'. Resist! Filing a
+new bug is easy. If the schedule of a student involves writing code
+without submitting it for review and inclusion, this raises a red flag
+for me: is there really no way to break this down to smaller pieces that
+could land separately? Don't hesitate to rediscuss the schedule with
+the student if you aren't fully happy with it.&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;Given that the students are being paid money to participate in GSoC, it
+makes sense that lots of students will consider summer of code as
+&quot;work&quot;, and have money be the primary motivator; which means that once
+they get the final payment, they disappear. This feeling can't be
+avoided in all cases, but if we can get the student to instead feel that
+the money is an opportunity to not do any other work during that time
+to focus full-time on volunteering for a project they care about, the
+student is likely to stay around for much longer than the summer. This
+can be done by treating the student more like a volunteer than like
+someone paid to be on your team. Get the student to have code landing
+early, and often. Get the student addicted to restarting his nightly
+build and seeing his code is in use there. Encourage the student to not
+only fix things directly related to his GSoC project, but to also spend a
+few hours here and there fixing his own itches and looking into other
+bugs that make the product better for his own use cases.&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;&lt;div class=&quot;&quot; id=&quot;magicdomid18&quot;&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;Here
+is one suggestion to get students started: during the community
+bounding period, assign them a 'small' project to warm up. The ideal
+characteristics of such a project are:&lt;/span&gt;&lt;/div&gt;&lt;ul&gt;&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;will get the student to go through all the processes of your team
+(using bugzilla, attaching patches, requesting review, handling review
+comments, …)&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;will get the student to touch code areas that will be relevant during the summer.&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;can be completed by the student before the ends of the community
+bounding period (think of it as a 2-weeks project, but size it like
+something you would do in a rainy week-end. Remember that most of the
+time spent by the student will not be actual coding, but learning to
+interact with your team, and this is the very reason why this project is
+done during the community bounding period).&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;once this small project lands, it will be highly visible, and will
+cause the student to receive appreciation from other people in your
+team/community.&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;&lt;div class=&quot;&quot; id=&quot;magicdomid23&quot;&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;It's
+not always possible to find a project fitting perfectly here, but it's
+usually possible to find something close enough to fit the purpose of
+getting the student started. The Instantbird team will be using this
+'small community bounding project' approach to starting the mentoring
+relationship for the third time this year.&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;&quot; id=&quot;magicdomid25&quot;&gt;&lt;span class=&quot;author-g-db1yqiaaskssz122zlos&quot;&gt;I
+tend to think that getting the student started on the right track is
+the most important thing a mentor needs to do, and if it's done
+correctly the rest of the mentoring is easy and pleasurable.&lt;/span&gt;&lt;/div&gt;</description>
+  </item>
+
+  <item>
+    <title>Summer of Code Student application deadline approaching</title>
+    <link>http://blog.queze.net/post/2014/03/20/Summer-of-Code-Student-application-deadline-approaching</link>
+    <guid isPermaLink="false">urn:md5:ba6c569fdf994a1ee5324b8dc04d9071</guid>
+    <pubDate>Thu, 20 Mar 2014 18:37:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;This is just a reminder to students interested in applying for Google Summer of Code 2014: the application deadline is &quot;21 March 19:00 UTC&quot; and no late application will be accepted.&lt;/p&gt;
+&lt;p&gt;If you intend to apply to Google Summer of Code this year and haven't submitted your application yet, don't wait: &lt;a href=&quot;https://www.google-melange.com/gsoc/homepage/google/gsoc2014&quot;&gt;apply now&lt;/a&gt;!&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Google Summer of Code Student who went on to become a Mentor/Org Admin</title>
+    <link>http://blog.queze.net/post/2014/02/28/Google-Summer-of-Code-Student-who-went-on-to-become-a-Mentor/Org-Admin</link>
+    <guid isPermaLink="false">urn:md5:4343a04437a70735181b1bd9299686fb</guid>
+    <pubDate>Fri, 28 Feb 2014 14:28:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;Since 2006, I've probably tried every possible role as a Google Summer of Code participant: accepted student, rejected student, submitter of a rejected organization application, mentor of successful students, mentor of a failing student, co-administrator, and now administrator. Here's my story:&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;In 2006, I had the pleasure of being selected to participate as a student for the Mozilla organization. The &lt;a title=&quot;Bug 339102 - SoC Tracking - Enhanced Page Info window&quot; href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=339102&quot;&gt;work I did on the Page Info dialog&lt;/a&gt; eventually shipped as part of Firefox 3.0.&lt;/li&gt;
+&lt;li&gt;In 2007 I applied as a student again, to a different organization, but unfortunately wasn't selected. However, I received an email from someone from the organization who told me the application was good and they would have liked to take me as a student if they had received more slots. He offered to mentor me if I decided to move forward with the project anyway, which I did! I completed the project and in October 2007, Instantbird 0.1 was released. &lt;a href=&quot;http://instantbird.com/&quot;&gt;Instantbird&lt;/a&gt; is a cross platform, easy to use, instant messaging client based on Mozilla technologies.&lt;/li&gt;
+&lt;li&gt;In 2007, I was selected by Mozilla for an internship in the Firefox team, and spent the end of the year in their headquarters in Mountain View, California. I think this was in large part because people were happy about the work I did in 2006 as a Summer of Code student.&lt;/li&gt;
+&lt;li&gt;In 2008, 2009 and 2010, I focused on Instantbird, which had a growing community of volunteers improving it every day. I sent Summer of Code organization applications on behalf of the Instantbird community, but they weren't accepted. When I asked for feedback, I was told that we should try to work with Mozilla.&lt;/li&gt;
+&lt;li&gt;And this is what we did in 2011! &lt;a title=&quot;Gervase Markham&quot; href=&quot;http://blog.gerv.net/&quot;&gt;Gerv&lt;/a&gt; agreed to let us add Instantbird project ideas to the Mozilla idea list. In 2011 I mentored a student, who completed successfully his work on implementing XMPP in JavaScript for Instantbird. In October I attended the mentor summit in Mountain View.&lt;/li&gt;
+&lt;li&gt;In 2012, I mentored another student, who did some excellent work on improving the user experience for new users during the first run of Instantbird.&lt;/li&gt;
+&lt;li&gt;In 2013, Gerv, who had been handling Summer of Code for Mozilla since the beginning in 2005, asked me if I would be interested in eventually replacing him as an Administrator. After some discussion, I accepted the offer, and we agreed to have a transition period. In 2013, I was backup administrator. I also mentored for the third year in a row. Unfortunately I had to fail my student. This was frustrating, but also a learning experience.&lt;/li&gt;
+&lt;li&gt;In 2014, I submitted the Summer of Code organization application on behalf of Mozilla, &lt;a href=&quot;http://www.google-melange.com/gsoc/org2/google/gsoc2014/mozilla&quot;&gt;it was accepted&lt;/a&gt; and we are looking forward to another great summer of code!&lt;/li&gt;
+&lt;li&gt;On a more personal note, after being a Mozilla volunteer for years (since 2004), working on the Thunderbird team (from 2011 to 2012), and then on WebRTC apps (since October 2012), I'm starting in March 2014 as a full time engineer in the Firefox team. Which is the team for which I was a Summer of Code student, 8 years ago.&lt;/li&gt;
+&lt;/ul&gt;</description>
+  </item>
+
+  <item>
+    <title>What I remember of flying British Airways…</title>
+    <link>http://blog.queze.net/post/2014/02/27/What-I-remember-of-flying-British-Airways%E2%80%A6</link>
+    <guid isPermaLink="false">urn:md5:05e1fb8799d85f9a2d55a4ac2bb010cd</guid>
+    <pubDate>Thu, 27 Feb 2014 18:37:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Divers</category>
+    
+    <description>    &lt;p&gt;I'll remember British Airways as a an airline where the service is as poor as the ticket is expensive. Here is how my journey from San Francisco to France happened on February 14, 15 AND 16.&lt;/p&gt;
+&lt;h2&gt;BA286&lt;/h2&gt;
+&lt;p&gt;It started going awry at the end of the BA286 flight (which by the way was late: departed at 20:38 instead of 19:45 from SFO). When the aircraft started its descent to London Heathrow, cold water started dripping from the ceiling of the cabin, onto my shoulder and the armrest of my seat (45G). I pressed the button to call a flying attendant. Nobody came. When leaving the aircraft, I casually mentioned the problem to a flying attendant who was standing by so that this could get fixed and avoid a shower for the new passenger. His reply was &quot;oh, it's normal, it's condensation, it happens sometimes. There's nothing we can do about it. It's just that you are our unlucky passenger today.&quot;&lt;br /&gt;Well, maybe there's nothing British Airways can do about it, but when I had the exact same incident a few years ago on an Air France flight, the hostess rushed to stop the rain by absorbing all the water that was on the ceiling with a pile of paper towels, and apologized for the inconvenience.&lt;br /&gt;This small incident was actually just the start of a continued shower of disappointments during this journey.&lt;/p&gt;
+&lt;h2&gt;Heathrow&lt;/h2&gt;
+&lt;p&gt;Heathrow was not my final destination, but just a (dis)connection. A long connection (2+ hours) which became a very long connection, because the BA322 flight to Paris was delayed. Originally scheduled to depart at 17:50 from gate B33 (or at least I think that's the gate the person at the passport check told me), it was announced as &quot;gate opens at 19:59&quot;!&lt;br /&gt;It was quite obvious I would miss my train connection in CDG (21:06) and have to change my ticket. I estimated the new arrival time in Paris: given that the flight was now expected to depart around 20:30, there was no way it could reach Paris before 22:07, the time of the last train toward Lille. Taking the BA322 flight meant being stuck in CDG for the night.&lt;br /&gt;After noticing this, I researched the other possible options, and reached out to the British Airways staff to request their assistance.&lt;br /&gt;Another possible option was taking the BA336 flight for Paris Orly (it was late too, and wasn't closed yet. It would have taken me to Paris at a time when finding a train connection from Paris would have still been possible). The staff told me that flight was already full and there was no way to get a seat there. Maybe that's true, but I have doubts, given that I heard numerous calls more than half an hour after that indicating that the gate would close soon and passengers should proceed immediately.&lt;br /&gt;The last possible option was to take the metro to London St. Pancras, and take a Eurostar to Lille. That was actually the safest and fastest possible option, but the BA staff was very reluctant, saying that BA would probably not pay for that ticket, and that getting back my checked in suitcase would be quite a hassle.&lt;br /&gt;They advised that I stick with the BA322 flight, however late it would be, and figure out something in Paris with the BA staff there, although BA would possibly not pay the hotel because the contract was to transport me to Paris, and the train wasn't part of the contract, blah blah blah. They said that I should keep receipts of any incurred cost and file a complaint to British Airways, because even though they had no obligation to pay for the hotel, they do study cases on a case by case basis, and may decide to do something.&lt;br /&gt;They gave me a £5 voucher for a refreshment and instructed me to return to the main gate.&lt;br /&gt;With that voucher I got a small (but £4.70, because, you know, everything is super expensive in airports…) tuna sandwich that kept me from starving, but not from being hungry.&lt;/p&gt;
+&lt;h2&gt;BA322&lt;/h2&gt;
+&lt;p&gt;The flight finally departed at 21:21 (according to FlightAware), and landed at 23:04. It seems the flight was shorter than usual (maybe the captain was trying to catchup a little bit on the schedule?), and it seemed to take the crew by surprise when they hear that we were starting our descent to Paris and people should return to their seats. Only about two third of the passengers had been offered snacks and hot drinks. It was too late for the others. I was hoping to get some food and a coffee during the flight to stay awake and be ready to affront the inevitable complications in Roissy; no luck… All I got was a coke.&lt;/p&gt;
+&lt;h2&gt;Roissy&lt;/h2&gt;
+&lt;p&gt;Of course, at the Roissy airport, the British Airways staff did a really good job of being invisible and impossible to find. The only person I could talk to was the lady at the baggage claim desk, who was as nice as she was unable to do anything useful for me. The best she could do was call some British Airways people, who said they wouldn't deal with the passengers in Paris, and that anyway, the delay was not their fault, but only due to the bad weather. No, it was not! Most flights in Heathrow were delayed, yes, but not by more than 3 hours. (I actually have a photo showing that at 19:42, all the flights with original departure times before 18:30 but BA322 had their gate already open, or had already departed.)&lt;br /&gt;The person at the baggage claim desk told me to follow the signage to the information desk where they could help me find an hotel. I did. And finally found a closed desk, with nobody around. At midnight, Roissy is deserted, and the remaining people are mostly homeless people. The only man I could find near the information desk was busy collecting and storing away luggage trolleys. He indicated me where I should go to find the hotel shuttle. I waited there in the cold for what seemed like half an hour, then hopped into the shuttle. I had no idea of which hotel to go to. I asked the bus driver for advice about which one would be the least expensive. He dropped me at the &quot;Première Classe&quot;, which indeed seemed to be a cheap hotel with minimal service. The guy at the front desk scolded me for arriving at his hotel at 1am without a reservation, told me how lucky (really?!?) I was that a room was available, and urged me to at least call from the airport next time (to be honest, I don't see how I could have done that without help from the British Airways staff, especially at a time when the airport's info desk was closed). 1am, I reached my room and collapsed on the bed. The night cost me 65.47euros, that I think should have been paid by British Airways.&lt;br /&gt;Next morning, I took a quick breakfast, a the shuttle back to the airport, and finally took a train to Lille.&lt;/p&gt;
+&lt;h2&gt;Arrival&lt;/h2&gt;
+&lt;p&gt;I reached home around noon. The same evening, I started not feeling very well… and I spent the next 2 days in bed with fever. I have no doubt that this was at least in large part (if not fully) caused by British Airways' incapability of taking care of passengers blocked because of delays. I had almost no food on Saturday (a small breakfast in the first flight, and a tiny sandwich in Heathrow. I had no food in the flight to Paris, despite the tickets stating there would be snacks. I was dropped in the middle of the night in a cold and deserted airport, with no connection departing from it until the next day, and with nobody taking care of setting up accommodation for the night. Is this the level of service you would expect for a ticket that was paid more than $2,000? I'm disappointed. Very disappointed.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Mozilla and Google Summer of Code, FOSDEM talk</title>
+    <link>http://blog.queze.net/post/2014/02/06/Mozilla-and-Google-Summer-of-Code%2C-FOSDEM-talk</link>
+    <guid isPermaLink="false">urn:md5:07be0d9fb06643e440367b612e64c8e9</guid>
+    <pubDate>Thu, 06 Feb 2014 00:26:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    
+    <description>    &lt;p&gt;Last Saturday at &lt;a href=&quot;https://fosdem.org/2014/&quot;&gt;FOSDEM&lt;/a&gt;, I had the pleasure of giving a talk with &lt;a href=&quot;http://blog.gerv.net/&quot;&gt;Gerv&lt;/a&gt; about Mozilla's participation in &lt;a href=&quot;https://wiki.mozilla.org/SummerOfCode&quot;&gt;Google Summer of Code&lt;/a&gt;. If you missed us, you can see the &lt;a href=&quot;http://people.mozilla.org/~fqueze2/slides/fosdem2014/&quot;&gt;slides&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;This post is also a good opportunity to remind you to add your ideas to our &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode14:Brainstorming&quot;&gt;brainstorm wiki page&lt;/a&gt; now if you are interested in mentoring a student this summer.&lt;/p&gt;</description>
+  </item>
+
+  <item>
+    <title>Project ideas for Summer of Code 2014</title>
+    <link>http://blog.queze.net/post/2014/01/24/Project-ideas-for-Summer-of-Code-2014</link>
+    <guid isPermaLink="false">urn:md5:af675d129228806406dd5c38774af9a4</guid>
+    <pubDate>Fri, 24 Jan 2014 21:20:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    <category>Summer of Code</category>
+    <description>    &lt;p&gt;Google will be running this year &lt;a title=&quot; Google Code-in 2013 and Google Summer of Code 2014 are on &quot; href=&quot;http://google-opensource.blogspot.fr/2013/10/google-code-in-2013-and-google-summer.html&quot;&gt;the 10th edition of Summer of Code&lt;/a&gt;.
+Mozilla has had the pleasure of participating every year so far, and we
+are hoping to participate &lt;a href=&quot;https://wiki.mozilla.org/SummerOfCode&quot;&gt;again&lt;/a&gt; this year. In the next 3 weeks, we need
+to prepare a list of suitable projects to support our application.&lt;br /&gt;
+&lt;br /&gt;&lt;strong&gt;&lt;strong&gt;Can you think of a 3-month coding project you would love to guide a student through?&lt;/strong&gt;&lt;/strong&gt; This is your chance to get a student
+focusing on it for 3 months! Summer of Code is a great opportunity to introduce new people to
+your team and have them work on
+projects you care about but that aren't on the critical path to shipping your next release.&lt;br /&gt;&lt;br /&gt;Here are the conditions for the projects:&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;completing the project should take roughly 3 months of effort;&lt;/li&gt;
+&lt;li&gt;any part of the Mozilla project (Firefox, Firefox OS, Thunderbird,
+Instantbird, SeaMonkey, Bugzilla, L10n, NSS, IT, and many more) can
+submit ideas, as long as they require coding work;&lt;/li&gt;
+&lt;li&gt;
+there is a clearly identified mentor who can guide the student through the project.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;br /&gt;If
+you have an idea, please put it on the &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode14:Brainstorming&quot;&gt;Brainstorming page&lt;/a&gt;, which is our
+idea development scratchpad. Please read the instructions at the top –
+following them vastly increases your chances of your idea getting added
+to the &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode14&quot;&gt;formal Ideas page&lt;/a&gt;.&lt;br /&gt;
+&lt;br /&gt;The deadline to submit project ideas and help us be selected by Google is February 14th.&lt;br /&gt;&lt;br /&gt;Please feel free to discuss with me any Summer of Code question you may have.&lt;/p&gt;</description>
+  </item>
+
+</channel>
+</rss>
