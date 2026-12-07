@@ -44,7 +44,85 @@
   </div>
   
 
-    <div id="pEvery-mochitest-can-now-run-alone-and-twice-in-a-row" class="post odd first" lang="en" xml:lang="en">
+    <div id="pReproducing-CI-only-failures-on-a-fast-workstation" class="post odd first" lang="en" xml:lang="en">
+    <p class="day-date">Monday, December  7 2026</p>
+
+    <h2 class="post-title"><a
+    href="/post/2026/12/07/Reproducing-CI-only-failures-on-a-fast-workstation">Reproducing CI-only failures on a fast Linux machine</a></h2>
+
+    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
+    on Monday, December  7 2026, 19:01
+    
+    </p>
+
+    <ul class="post-tags">
+    <li><a href="/tag/testing">testing</a></li>
+    <li><a href="/tag/debugging">debugging</a></li>
+    </ul>
+
+    <div class="post-content"><p>When a test fails in CI but not on my workstation, these are the commands I use to make my machine behave more like a CI machine.</p>
+<h2>Run the test many times</h2>
+<p><code>--verify</code> is what the Test Verify job runs: the test 10 times in one browser, 5 times in a fresh browser each time, then all of that again in chaos mode.</p>
+<pre class="code"><code class="hljs language-sh">./mach <span class="hljs-built_in">test</span> --verify &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p><code>--run-until-failure</code> keeps running the test until it fails, up to the <code>--repeat</code> count:</p>
+<pre class="code"><code class="hljs language-sh">./mach mochitest --run-until-failure --repeat 100 &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p>The chaos mode of <code>--verify</code> (<code>MOZ_CHAOSMODE=0xfb</code>) randomizes everything except timers. To randomize thread, network and timer scheduling instead:</p>
+<pre class="code"><code class="hljs language-sh">MOZ_CHAOSMODE=0x7 ./mach <span class="hljs-built_in">test</span> &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<h2>A slow CPU</h2>
+<p>Run Firefox on only 2 cores:</p>
+<pre class="code"><code class="hljs language-sh">taskset -c 0,1 ./mach <span class="hljs-built_in">test</span> &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p>To also keep these 2 cores busy, without loading the rest of the machine, start 3 busy loops on them first:</p>
+<pre class="code"><code class="hljs language-sh"><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> 1 2 3; <span class="hljs-keyword">do</span> taskset -c 0,1 sh -c <span class="hljs-string">&#x27;while :; do :; done&#x27;</span> &amp; <span class="hljs-keyword">done</span>
+taskset -c 0,1 ./mach <span class="hljs-built_in">test</span> &lt;<span class="hljs-built_in">test</span>&gt;
+<span class="hljs-built_in">kill</span> $(<span class="hljs-built_in">jobs</span> -p)
+</code></pre>
+<h2>A slow disk</h2>
+<p>Delay every <code>fsync</code> by 300 ms using <code>strace</code>:</p>
+<pre class="code"><code class="hljs language-sh">./mach <span class="hljs-built_in">test</span> --debugger=strace --debugger-args=<span class="hljs-string">&quot;-f -o /dev/null -e trace=fsync,fdatasync -e inject=fsync,fdatasync:delay_exit=300000&quot;</span> &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p>Expect timeouts in tests that write to disk many times. Note: <code>strace</code> uses ptrace, so crash reporting and ASan's LeakSanitizer, which also need ptrace, won't work.</p>
+<h2>How I found the slow disk trick</h2>
+<p>Before landing the <a href="/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row.html">repeat jobs</a>, <a href="https://searchfox.org/firefox-main/source/dom/localstorage/test/browser_private_ls.js" target="_blank" rel="noopener"><code>browser_private_ls.js</code></a> failed in 3 of the 4 Linux opt jobs of my last try push that ran it. This rate was high enough to make me think my patches had caused it, so I asked an agent to fix it.</p>
+<p>The test waits for a private window's localStorage database to appear on disk, then reads its first 100 bytes to check that they are encrypted. Locally, it passed 20 times out of 20, and also on a single core and in chaos mode. The agent figured out that the check could only fail if the file was still empty when the test read it, and measured that locally the file stays empty for only 0.3 ms. Then it wrote:</p>
+<blockquote>
+<p>The async read lands well after the 0.3 ms window locally. Widening the native side instead: delaying <code>fsync</code>/<code>fdatasync</code> with <code>strace</code> fault injection, which mimics a slow CI disk.</p>
+</blockquote>
+<p>I knew <code>strace</code> as a great tool to see which system calls a program makes. I had no idea it could also change what they do. With the delay, the test failed every time: SQLite creates the file empty, and writes to it only after an <code>fsync</code>. <a href="https://phabricator.services.mozilla.com/D344801" target="_blank" rel="noopener">The fix</a> waits for the 100 bytes, and its test plan included the <code>strace</code> command. My patches had nothing to do with it: it was the existing <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2049638" title="Bug 2049638 - High frequency dom/localstorage/test/browser_private_ls.js | single tracking bug" target="_blank" rel="noopener">bug 2049638</a>.</p>
+<p>The reviewer, Arnaud Bienner, <a href="https://phabricator.services.mozilla.com/D344801#11993229" target="_blank" rel="noopener">replied</a>:</p>
+<blockquote>
+<p>Probably worth running our tests with <code>inject=fsync,fdatasync:delay_exit=300000</code> to see if it triggers similar failures (I didn't know about this option: this looks really useful!)</p>
+</blockquote>
+<h2>Running all the mochitests with a slow disk</h2>
+<p>I agreed, and was curious. I pushed the browser-chrome mochitests to try on Linux opt with every <code>fsync</code> delayed, and 74 tests failed. With more try pushes, also on debug builds, I found:</p>
+<ul>
+<li><strong>40 to ignore:</strong> they only exceeded the timeout threshold, which is expected when every <code>fsync</code> takes 300 ms. A few crash reporter tests also failed because of ptrace.</li>
+<li><strong><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2101167" title="Bug 2101167 - [meta] Fix the tests that fail when fsync is slow" target="_blank" rel="noopener">17 clearly worth fixing</a>:</strong> <a href="https://bugzilla.mozilla.org/buglist.cgi?bug_id=2017266,1313136,2100963,2100964,1242115,2100965,1775754,2100970,2100971,2100979,1942953,2100982,2100985" title="13 bugs" target="_blank" rel="noopener">13 tests</a> and <a href="https://bugzilla.mozilla.org/buglist.cgi?bug_id=2100988,2100991,2100992,2100994" title="4 bugs" target="_blank" rel="noopener">4 Firefox bugs</a>. A few interesting examples:
+<ul>
+<li><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100992" title="Bug 2100992 - Smart Window sidebar doesn't load starter prompts for a tab while another tab's reply is still generating" target="_blank" rel="noopener">Starter prompts weren't loaded</a> for a Smart Window tab while another tab's reply was generating. <a href="https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Faiwindow%2Fui%2Ftest%2Fbrowser%2Fstarters%2Fbrowser_starters_sidebar_loading.js" target="_blank" rel="noopener"><code>browser_starters_sidebar_loading.js</code></a> failed up to 11.6% of the time on Linux, and the cause was a Firefox bug rather than a test bug.</li>
+<li><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100988" title="Bug 2100988 - History notifies pages-rank-changed before committing the inserted visit" target="_blank" rel="noopener">History notified</a> that a page's ranking changed before storing the visit, so any code reacting to that notification could read the database too early. <a href="https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Faiwindow%2Fmodels%2Ftests%2Fbrowser%2Fbrowser_JourneyManager.js" target="_blank" rel="noopener"><code>browser_JourneyManager.js</code></a> failed up to 3.4% of the time because of it.</li>
+<li><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1242115" title="Bug 1242115 - Intermittent e10s browser_crashedTabs.js | Test timed out" target="_blank" rel="noopener">Intermittent since 2016</a>, <a href="https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Fsessionstore%2Ftest%2Fbrowser_crashedTabs.js" target="_blank" rel="noopener"><code>browser_crashedTabs.js</code></a> failed every time with the delay, and <a href="https://phabricator.services.mozilla.com/D348607" target="_blank" rel="noopener">the fix</a> was a missing <code>await</code>.</li>
+</ul>
+</li>
+<li><strong>28 more to investigate later:</strong> the failure didn't reproduce locally with the delay alone, or also reproduced without it. A delay can make a test fail even when what it really needs to wait for isn't disk I/O, so these need more investigation.</li>
+</ul>
+<p>To run the mochitests this way on try, make <code>testing/mochitest/runtests.py</code> run Firefox under <code>strace</code> when no debugger is given, by adding an <code>else</code> branch <a href="https://searchfox.org/firefox-main/rev/bc2fd94327402b85e44e1b47866d88fd420b0b05/testing/mochitest/runtests.py#2984-2986" target="_blank" rel="noopener">where it sets <code>debug_args</code></a>:</p>
+<pre class="code"><code class="hljs language-python"><span class="hljs-keyword">else</span>:
+    debug_args = [<span class="hljs-string">&quot;strace&quot;</span>, <span class="hljs-string">&quot;-f&quot;</span>, <span class="hljs-string">&quot;--seccomp-bpf&quot;</span>, <span class="hljs-string">&quot;-o&quot;</span>, <span class="hljs-string">&quot;/dev/null&quot;</span>,
+                  <span class="hljs-string">&quot;-e&quot;</span>, <span class="hljs-string">&quot;trace=fsync,fdatasync&quot;</span>,
+                  <span class="hljs-string">&quot;-e&quot;</span>, <span class="hljs-string">&quot;inject=fsync,fdatasync:delay_exit=300000&quot;</span>]
+</code></pre>
+<p>Then push to try, selecting only Linux jobs that aren't ASan. The test docker images <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100983" title="Bug 2100983 - Add strace to the Ubuntu 24.04 test docker image" target="_blank" rel="noopener">now include <code>strace</code></a>, so these try pushes no longer need to rebuild them.</p>
+<p>Slow disks are now one more source of intermittent failures that we can reproduce, and fix.</p>
+</div>
+
+    
+    </div>
+
+    <div id="pEvery-mochitest-can-now-run-alone-and-twice-in-a-row" class="post  " lang="en" xml:lang="en">
     <p class="day-date">Saturday, November 28 2026</p>
 
     <h2 class="post-title"><a
@@ -116,7 +194,7 @@
     
     </div>
 
-    <div id="pDebugging-an-intermittent-failure-that-never-reproduced-locally" class="post  " lang="en" xml:lang="en">
+    <div id="pDebugging-an-intermittent-failure-that-never-reproduced-locally" class="post odd " lang="en" xml:lang="en">
     <p class="day-date">Wednesday, November 25 2026</p>
 
     <h2 class="post-title"><a
@@ -178,7 +256,7 @@ browser.<span class="hljs-title function_">loadURI</span>(<span class="hljs-titl
     
     </div>
 
-    <div id="pDebugging-a-Windows-crash-that-left-no-crash-report" class="post odd " lang="en" xml:lang="en">
+    <div id="pDebugging-a-Windows-crash-that-left-no-crash-report" class="post  " lang="en" xml:lang="en">
     <p class="day-date">Monday, November 23 2026</p>
 
     <h2 class="post-title"><a
@@ -379,7 +457,7 @@ xul.dll!nsWindow::SetCustomTitlebar
     
     </div>
 
-    <div id="p140" class="post  " lang="en" xml:lang="en">
+    <div id="p140" class="post odd " lang="en" xml:lang="en">
     <p class="day-date">Tuesday, December  5 2017</p>
 
     <h2 class="post-title"><a
@@ -424,7 +502,7 @@ for it to prevent regression.</div></div>
     
     </div>
 
-    <div id="p139" class="post odd " lang="en" xml:lang="en">
+    <div id="p139" class="post  " lang="en" xml:lang="en">
     <p class="day-date">Wednesday, October 18 2017</p>
 
     <h2 class="post-title"><a
@@ -446,7 +524,7 @@ for it to prevent regression.</div></div>
     
     </div>
 
-    <div id="p138" class="post  " lang="en" xml:lang="en">
+    <div id="p138" class="post odd " lang="en" xml:lang="en">
     <p class="day-date">Monday, February  8 2016</p>
 
     <h2 class="post-title"><a
@@ -483,7 +561,7 @@ Note for students: the student application period starts on March 14th, but the 
     
     </div>
 
-    <div id="p137" class="post odd " lang="en" xml:lang="en">
+    <div id="p137" class="post  " lang="en" xml:lang="en">
     <p class="day-date">Tuesday, November  3 2015</p>
 
     <h2 class="post-title"><a
@@ -516,7 +594,7 @@ Note for students: the student application period starts on March 14th, but the 
     
     </div>
 
-    <div id="p135" class="post  " lang="en" xml:lang="en">
+    <div id="p135" class="post odd " lang="en" xml:lang="en">
     <p class="day-date">Tuesday, March  3 2015</p>
 
     <h2 class="post-title"><a
@@ -542,7 +620,7 @@ Note for students: the student application period starts on March 14th, but the 
     
     </div>
 
-    <div id="p134" class="post odd " lang="en" xml:lang="en">
+    <div id="p134" class="post  " lang="en" xml:lang="en">
     <p class="day-date">Wednesday, February 11 2015</p>
 
     <h2 class="post-title"><a
@@ -562,50 +640,6 @@ Note for students: the student application period starts on March 14th, but the 
     
       <p class="post-info-co">
       <a href="/post/2015/02/11/FOSDEM-2015-slides-What-s-new-in-Firefox#comments" class="comment_count">no comment</a>
-      </p>
-    
-    </div>
-
-    <div id="p133" class="post  " lang="en" xml:lang="en">
-    <p class="day-date">Thursday, January 22 2015</p>
-
-    <h2 class="post-title"><a
-    href="/post/2015/01/22/Project-ideas-wanted-for-Summer-of-Code-2015">Project ideas wanted for Summer of Code 2015</a></h2>
-
-    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
-    on Thursday, January 22 2015, 20:52
-    
-    </p>
-
-    
-
-    <div class="post-content"><div class="post-content"><p>Google is <a title=" Google Summer of Code 2015 and Google Code-in 2014 are on!" href="http://google-opensource.blogspot.fr/2014/10/google-summer-of-code-2015-and-google.html">running Summer of Code again in 2015</a>.
-Mozilla has had the pleasure of participating every year so far, and we
-are hoping to participate <a href="https://wiki.mozilla.org/SummerOfCode">again</a> this year. In the next few weeks, we need
-to prepare a list of suitable projects to support our application.<br />
-<br /><strong><strong>Can you think of a 3-month coding project you would love to guide a student through?</strong></strong> This is your chance to get a student
-focusing on it for 3 months! Summer of Code is a great opportunity to introduce new people to
-your team and have them work on
-projects you care about but that aren't on the critical path to shipping your next release.<br /><br />Here are the conditions for the projects:</p>
-<ul><li>completing the project should take roughly 3 months of effort for a student;</li>
-<li>any part of the Mozilla project (Firefox, Firefox OS, Thunderbird,
-Instantbird, SeaMonkey, Bugzilla, L10n, NSS, IT, and many more) can
-submit ideas, as long as they require coding work;</li>
-<li>
-there is a clearly identified mentor who can guide the student through the project.</li>
-</ul>
-<p><br />If
-you have an idea, please put it on the <a href="https://wiki.mozilla.org/Community:SummerOfCode15:Brainstorming">Brainstorming page</a>, which is our
-idea development scratchpad. Please read the instructions at the top –
-following them vastly increases chances of your idea getting added
-to the <a href="https://wiki.mozilla.org/Community:SummerOfCode15">formal Ideas page</a>.<br />
-<br />The deadline to submit project ideas and help us be selected by Google is February 20th.</p>
-<p>Note for students: the student application period starts on March 16th, but the sooner you start discussing project ideas with potential mentors, the better.<br /><br />Please feel free to discuss with me any question you may have related to Mozilla's participation in Summer of Code. Generic Summer of Code questions are likely already answered in the <a title=" Google Summer of Code 2015 Frequently Asked Questions " href="https://www.google-melange.com/gsoc/document/show/gsoc_program/google/gsoc2015/help_page">FAQ</a>.</p>
-</div></div>
-
-    
-      <p class="post-info-co">
-      <a href="/post/2015/01/22/Project-ideas-wanted-for-Summer-of-Code-2015#comments" class="comment_count">no comment</a>
       </p>
     
     </div>

@@ -1,0 +1,148 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="ROBOTS" content="INDEX, FOLLOW" />
+
+  <title>Reproducing CI-only failures on a fast Linux machine - Florian Quèze</title>
+
+  <meta name="description" lang="en" content="When a test fails in CI but not on my workstation, these are the commands I use to make my machine behave more like a CI machine.
+Run the test many times
+--verify is what the Test" />
+  <meta name="date" scheme="W3CDTF" content="2026-12-07T19:01:00+01:00" />
+
+  <link rel="top" href="/" title="Home" />
+  <link rel="contents" href="/archive" title="Archives" />
+  <link rel="prev" href="/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row"
+  title="Every mochitest can now run alone, and twice in a row" />
+  <link rel="alternate" type="application/atom+xml" title="Atom 1.0" href="/feed/atom.xml" />
+
+  <link rel="stylesheet" type="text/css" href="/themes/default/style.css" media="screen" />
+  <link rel="stylesheet" type="text/css" href="/themes/default/print.css" media="print" />
+  <link rel="stylesheet" href="/public/blowup-css/default.css" type="text/css" />
+  <link rel="stylesheet" href="/public/blog.css" type="text/css" />
+</head>
+
+<body class="dc-post">
+<div id="page">
+<div id="top">
+  <h1><span><a href="/">Florian Quèze</a></span></h1>
+</div>
+
+<p id="prelude"><a href="#main">To content</a> |
+<a href="#blognav">To menu</a> |
+<a href="#search">To search</a></p>
+
+<div id="wrapper">
+
+<div id="main">
+  <div id="content">
+
+  <p id="navlinks">
+  <a href="/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row"
+  title="Every mochitest can now run alone, and twice in a row" class="prev">&#171; Every mochitest can now run alone, and twice in a</a>
+  
+  </p>
+
+  <div id="pReproducing-CI-only-failures-on-a-fast-workstation" class="post">
+    <h2 class="post-title">Reproducing CI-only failures on a fast Linux machine</h2>
+
+    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
+    on Monday, December  7 2026, 19:01
+    - <a href="/category/Mozilla">Mozilla</a>
+    - <a href="/post/2026/12/07/Reproducing-CI-only-failures-on-a-fast-workstation">Permalink</a>
+    </p>
+
+    <ul class="post-tags">
+    <li><a href="/tag/testing" rel="tag">testing</a></li>
+    <li><a href="/tag/debugging" rel="tag">debugging</a></li>
+    </ul>
+
+    <div class="post-content"><p>When a test fails in CI but not on my workstation, these are the commands I use to make my machine behave more like a CI machine.</p>
+<h2>Run the test many times</h2>
+<p><code>--verify</code> is what the Test Verify job runs: the test 10 times in one browser, 5 times in a fresh browser each time, then all of that again in chaos mode.</p>
+<pre class="code"><code class="hljs language-sh">./mach <span class="hljs-built_in">test</span> --verify &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p><code>--run-until-failure</code> keeps running the test until it fails, up to the <code>--repeat</code> count:</p>
+<pre class="code"><code class="hljs language-sh">./mach mochitest --run-until-failure --repeat 100 &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p>The chaos mode of <code>--verify</code> (<code>MOZ_CHAOSMODE=0xfb</code>) randomizes everything except timers. To randomize thread, network and timer scheduling instead:</p>
+<pre class="code"><code class="hljs language-sh">MOZ_CHAOSMODE=0x7 ./mach <span class="hljs-built_in">test</span> &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<h2>A slow CPU</h2>
+<p>Run Firefox on only 2 cores:</p>
+<pre class="code"><code class="hljs language-sh">taskset -c 0,1 ./mach <span class="hljs-built_in">test</span> &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p>To also keep these 2 cores busy, without loading the rest of the machine, start 3 busy loops on them first:</p>
+<pre class="code"><code class="hljs language-sh"><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> 1 2 3; <span class="hljs-keyword">do</span> taskset -c 0,1 sh -c <span class="hljs-string">&#x27;while :; do :; done&#x27;</span> &amp; <span class="hljs-keyword">done</span>
+taskset -c 0,1 ./mach <span class="hljs-built_in">test</span> &lt;<span class="hljs-built_in">test</span>&gt;
+<span class="hljs-built_in">kill</span> $(<span class="hljs-built_in">jobs</span> -p)
+</code></pre>
+<h2>A slow disk</h2>
+<p>Delay every <code>fsync</code> by 300 ms using <code>strace</code>:</p>
+<pre class="code"><code class="hljs language-sh">./mach <span class="hljs-built_in">test</span> --debugger=strace --debugger-args=<span class="hljs-string">&quot;-f -o /dev/null -e trace=fsync,fdatasync -e inject=fsync,fdatasync:delay_exit=300000&quot;</span> &lt;<span class="hljs-built_in">test</span>&gt;
+</code></pre>
+<p>Expect timeouts in tests that write to disk many times. Note: <code>strace</code> uses ptrace, so crash reporting and ASan's LeakSanitizer, which also need ptrace, won't work.</p>
+<h2>How I found the slow disk trick</h2>
+<p>Before landing the <a href="/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row.html">repeat jobs</a>, <a href="https://searchfox.org/firefox-main/source/dom/localstorage/test/browser_private_ls.js" target="_blank" rel="noopener"><code>browser_private_ls.js</code></a> failed in 3 of the 4 Linux opt jobs of my last try push that ran it. This rate was high enough to make me think my patches had caused it, so I asked an agent to fix it.</p>
+<p>The test waits for a private window's localStorage database to appear on disk, then reads its first 100 bytes to check that they are encrypted. Locally, it passed 20 times out of 20, and also on a single core and in chaos mode. The agent figured out that the check could only fail if the file was still empty when the test read it, and measured that locally the file stays empty for only 0.3 ms. Then it wrote:</p>
+<blockquote>
+<p>The async read lands well after the 0.3 ms window locally. Widening the native side instead: delaying <code>fsync</code>/<code>fdatasync</code> with <code>strace</code> fault injection, which mimics a slow CI disk.</p>
+</blockquote>
+<p>I knew <code>strace</code> as a great tool to see which system calls a program makes. I had no idea it could also change what they do. With the delay, the test failed every time: SQLite creates the file empty, and writes to it only after an <code>fsync</code>. <a href="https://phabricator.services.mozilla.com/D344801" target="_blank" rel="noopener">The fix</a> waits for the 100 bytes, and its test plan included the <code>strace</code> command. My patches had nothing to do with it: it was the existing <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2049638" title="Bug 2049638 - High frequency dom/localstorage/test/browser_private_ls.js | single tracking bug" target="_blank" rel="noopener">bug 2049638</a>.</p>
+<p>The reviewer, Arnaud Bienner, <a href="https://phabricator.services.mozilla.com/D344801#11993229" target="_blank" rel="noopener">replied</a>:</p>
+<blockquote>
+<p>Probably worth running our tests with <code>inject=fsync,fdatasync:delay_exit=300000</code> to see if it triggers similar failures (I didn't know about this option: this looks really useful!)</p>
+</blockquote>
+<h2>Running all the mochitests with a slow disk</h2>
+<p>I agreed, and was curious. I pushed the browser-chrome mochitests to try on Linux opt with every <code>fsync</code> delayed, and 74 tests failed. With more try pushes, also on debug builds, I found:</p>
+<ul>
+<li><strong>40 to ignore:</strong> they only exceeded the timeout threshold, which is expected when every <code>fsync</code> takes 300 ms. A few crash reporter tests also failed because of ptrace.</li>
+<li><strong><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2101167" title="Bug 2101167 - [meta] Fix the tests that fail when fsync is slow" target="_blank" rel="noopener">17 clearly worth fixing</a>:</strong> <a href="https://bugzilla.mozilla.org/buglist.cgi?bug_id=2017266,1313136,2100963,2100964,1242115,2100965,1775754,2100970,2100971,2100979,1942953,2100982,2100985" title="13 bugs" target="_blank" rel="noopener">13 tests</a> and <a href="https://bugzilla.mozilla.org/buglist.cgi?bug_id=2100988,2100991,2100992,2100994" title="4 bugs" target="_blank" rel="noopener">4 Firefox bugs</a>. A few interesting examples:
+<ul>
+<li><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100992" title="Bug 2100992 - Smart Window sidebar doesn't load starter prompts for a tab while another tab's reply is still generating" target="_blank" rel="noopener">Starter prompts weren't loaded</a> for a Smart Window tab while another tab's reply was generating. <a href="https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Faiwindow%2Fui%2Ftest%2Fbrowser%2Fstarters%2Fbrowser_starters_sidebar_loading.js" target="_blank" rel="noopener"><code>browser_starters_sidebar_loading.js</code></a> failed up to 11.6% of the time on Linux, and the cause was a Firefox bug rather than a test bug.</li>
+<li><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100988" title="Bug 2100988 - History notifies pages-rank-changed before committing the inserted visit" target="_blank" rel="noopener">History notified</a> that a page's ranking changed before storing the visit, so any code reacting to that notification could read the database too early. <a href="https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Faiwindow%2Fmodels%2Ftests%2Fbrowser%2Fbrowser_JourneyManager.js" target="_blank" rel="noopener"><code>browser_JourneyManager.js</code></a> failed up to 3.4% of the time because of it.</li>
+<li><a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1242115" title="Bug 1242115 - Intermittent e10s browser_crashedTabs.js | Test timed out" target="_blank" rel="noopener">Intermittent since 2016</a>, <a href="https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Fsessionstore%2Ftest%2Fbrowser_crashedTabs.js" target="_blank" rel="noopener"><code>browser_crashedTabs.js</code></a> failed every time with the delay, and <a href="https://phabricator.services.mozilla.com/D348607" target="_blank" rel="noopener">the fix</a> was a missing <code>await</code>.</li>
+</ul>
+</li>
+<li><strong>28 more to investigate later:</strong> the failure didn't reproduce locally with the delay alone, or also reproduced without it. A delay can make a test fail even when what it really needs to wait for isn't disk I/O, so these need more investigation.</li>
+</ul>
+<p>To run the mochitests this way on try, make <code>testing/mochitest/runtests.py</code> run Firefox under <code>strace</code> when no debugger is given, by adding an <code>else</code> branch <a href="https://searchfox.org/firefox-main/rev/bc2fd94327402b85e44e1b47866d88fd420b0b05/testing/mochitest/runtests.py#2984-2986" target="_blank" rel="noopener">where it sets <code>debug_args</code></a>:</p>
+<pre class="code"><code class="hljs language-python"><span class="hljs-keyword">else</span>:
+    debug_args = [<span class="hljs-string">&quot;strace&quot;</span>, <span class="hljs-string">&quot;-f&quot;</span>, <span class="hljs-string">&quot;--seccomp-bpf&quot;</span>, <span class="hljs-string">&quot;-o&quot;</span>, <span class="hljs-string">&quot;/dev/null&quot;</span>,
+                  <span class="hljs-string">&quot;-e&quot;</span>, <span class="hljs-string">&quot;trace=fsync,fdatasync&quot;</span>,
+                  <span class="hljs-string">&quot;-e&quot;</span>, <span class="hljs-string">&quot;inject=fsync,fdatasync:delay_exit=300000&quot;</span>]
+</code></pre>
+<p>Then push to try, selecting only Linux jobs that aren't ASan. The test docker images <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100983" title="Bug 2100983 - Add strace to the Ubuntu 24.04 test docker image" target="_blank" rel="noopener">now include <code>strace</code></a>, so these try pushes no longer need to rebuild them.</p>
+<p>Slow disks are now one more source of intermittent failures that we can reproduce, and fix.</p>
+</div>
+  </div>
+
+  
+
+
+  </div>
+</div> <!-- End #main -->
+
+<div id="sidebar" tabindex="0" role="navigation" aria-label="Menu">
+  <div id="blognav">
+    <div id="search"><h2><label for="q">Search</label></h2><form action="https://duckduckgo.com/" method="get"><fieldset><p><input type="hidden" name="sites" value="blog.queze.net" /><input type="text" size="10" maxlength="255" id="q" name="q" value="" /> <input type="submit" class="submit" value="ok" /></p></fieldset></form></div><div id="topnav"><ul><li class="topnav-home"><a href="/">Home</a><span> - </span></li><li class="topnav-arch"><a href="/archive">Archives</a></li></ul></div><div class="categories"><h2>Categories</h2><ul><li class="category-current"><a href="/category/Mozilla">Mozilla</a></li><li><a href="/category/Voitures-anciennes">Voitures anciennes</a><ul><li><a href="/category/Voitures-anciennes/Ami-6">Ami 6</a></li></ul></li><li><a href="/category/Divers">Divers</a></li></ul></div>
+  </div> <!-- End #blognav -->
+
+  <div id="blogextra">
+    
+  </div> <!-- End #blogextra -->
+</div>
+
+
+</div> <!-- End #wrapper -->
+
+<div id="footer">
+  <p>© 2005-2026 Florian Quèze</p>
+</div>
+</div> <!-- End #page -->
+<script src="/public/lightbox.js"></script>
+</body>
+</html>

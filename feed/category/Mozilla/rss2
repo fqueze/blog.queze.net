@@ -9,9 +9,77 @@
   <atom:link href="http://blog.queze.net/feed/category/Mozilla/rss2.rss" rel="self" type="application/rss+xml"/>
   <description>Florian Quèze's blog, talking about Mozilla, Instantbird, Summer of Code, Ami 6 cars, ...</description>
   <language>en</language>
-  <pubDate>Sat, 28 Nov 2026 22:47:00 +0100</pubDate>
+  <pubDate>Mon, 07 Dec 2026 19:01:00 +0100</pubDate>
   <copyright></copyright>
   <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+
+  <item>
+    <title>Reproducing CI-only failures on a fast Linux machine</title>
+    <link>https://blog.queze.net/post/2026/12/07/Reproducing-CI-only-failures-on-a-fast-workstation</link>
+    <guid isPermaLink="true">https://blog.queze.net/post/2026/12/07/Reproducing-CI-only-failures-on-a-fast-workstation</guid>
+    <pubDate>Mon, 07 Dec 2026 19:01:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Mozilla</category>
+    <category>testing</category><category>debugging</category>
+    <description>    &lt;p&gt;When a test fails in CI but not on my workstation, these are the commands I use to make my machine behave more like a CI machine.&lt;/p&gt;
+&lt;h2&gt;Run the test many times&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;--verify&lt;/code&gt; is what the Test Verify job runs: the test 10 times in one browser, 5 times in a fresh browser each time, then all of that again in chaos mode.&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-sh&quot;&gt;./mach &lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt; --verify &amp;lt;&lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt;&amp;gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;code&gt;--run-until-failure&lt;/code&gt; keeps running the test until it fails, up to the &lt;code&gt;--repeat&lt;/code&gt; count:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-sh&quot;&gt;./mach mochitest --run-until-failure --repeat 100 &amp;lt;&lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt;&amp;gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The chaos mode of &lt;code&gt;--verify&lt;/code&gt; (&lt;code&gt;MOZ_CHAOSMODE=0xfb&lt;/code&gt;) randomizes everything except timers. To randomize thread, network and timer scheduling instead:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-sh&quot;&gt;MOZ_CHAOSMODE=0x7 ./mach &lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt; &amp;lt;&lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt;&amp;gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;A slow CPU&lt;/h2&gt;
+&lt;p&gt;Run Firefox on only 2 cores:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-sh&quot;&gt;taskset -c 0,1 ./mach &lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt; &amp;lt;&lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt;&amp;gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;To also keep these 2 cores busy, without loading the rest of the machine, start 3 busy loops on them first:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-sh&quot;&gt;&lt;span class=&quot;hljs-keyword&quot;&gt;for&lt;/span&gt; i &lt;span class=&quot;hljs-keyword&quot;&gt;in&lt;/span&gt; 1 2 3; &lt;span class=&quot;hljs-keyword&quot;&gt;do&lt;/span&gt; taskset -c 0,1 sh -c &lt;span class=&quot;hljs-string&quot;&gt;&amp;#x27;while :; do :; done&amp;#x27;&lt;/span&gt; &amp;amp; &lt;span class=&quot;hljs-keyword&quot;&gt;done&lt;/span&gt;
+taskset -c 0,1 ./mach &lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt; &amp;lt;&lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt;&amp;gt;
+&lt;span class=&quot;hljs-built_in&quot;&gt;kill&lt;/span&gt; $(&lt;span class=&quot;hljs-built_in&quot;&gt;jobs&lt;/span&gt; -p)
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;A slow disk&lt;/h2&gt;
+&lt;p&gt;Delay every &lt;code&gt;fsync&lt;/code&gt; by 300 ms using &lt;code&gt;strace&lt;/code&gt;:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-sh&quot;&gt;./mach &lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt; --debugger=strace --debugger-args=&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;-f -o /dev/null -e trace=fsync,fdatasync -e inject=fsync,fdatasync:delay_exit=300000&amp;quot;&lt;/span&gt; &amp;lt;&lt;span class=&quot;hljs-built_in&quot;&gt;test&lt;/span&gt;&amp;gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Expect timeouts in tests that write to disk many times. Note: &lt;code&gt;strace&lt;/code&gt; uses ptrace, so crash reporting and ASan's LeakSanitizer, which also need ptrace, won't work.&lt;/p&gt;
+&lt;h2&gt;How I found the slow disk trick&lt;/h2&gt;
+&lt;p&gt;Before landing the &lt;a href=&quot;https://blog.queze.net/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row.html&quot;&gt;repeat jobs&lt;/a&gt;, &lt;a href=&quot;https://searchfox.org/firefox-main/source/dom/localstorage/test/browser_private_ls.js&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;browser_private_ls.js&lt;/code&gt;&lt;/a&gt; failed in 3 of the 4 Linux opt jobs of my last try push that ran it. This rate was high enough to make me think my patches had caused it, so I asked an agent to fix it.&lt;/p&gt;
+&lt;p&gt;The test waits for a private window's localStorage database to appear on disk, then reads its first 100 bytes to check that they are encrypted. Locally, it passed 20 times out of 20, and also on a single core and in chaos mode. The agent figured out that the check could only fail if the file was still empty when the test read it, and measured that locally the file stays empty for only 0.3 ms. Then it wrote:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;The async read lands well after the 0.3 ms window locally. Widening the native side instead: delaying &lt;code&gt;fsync&lt;/code&gt;/&lt;code&gt;fdatasync&lt;/code&gt; with &lt;code&gt;strace&lt;/code&gt; fault injection, which mimics a slow CI disk.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;I knew &lt;code&gt;strace&lt;/code&gt; as a great tool to see which system calls a program makes. I had no idea it could also change what they do. With the delay, the test failed every time: SQLite creates the file empty, and writes to it only after an &lt;code&gt;fsync&lt;/code&gt;. &lt;a href=&quot;https://phabricator.services.mozilla.com/D344801&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;The fix&lt;/a&gt; waits for the 100 bytes, and its test plan included the &lt;code&gt;strace&lt;/code&gt; command. My patches had nothing to do with it: it was the existing &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2049638&quot; title=&quot;Bug 2049638 - High frequency dom/localstorage/test/browser_private_ls.js | single tracking bug&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;bug 2049638&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;The reviewer, Arnaud Bienner, &lt;a href=&quot;https://phabricator.services.mozilla.com/D344801#11993229&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;replied&lt;/a&gt;:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;Probably worth running our tests with &lt;code&gt;inject=fsync,fdatasync:delay_exit=300000&lt;/code&gt; to see if it triggers similar failures (I didn't know about this option: this looks really useful!)&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;h2&gt;Running all the mochitests with a slow disk&lt;/h2&gt;
+&lt;p&gt;I agreed, and was curious. I pushed the browser-chrome mochitests to try on Linux opt with every &lt;code&gt;fsync&lt;/code&gt; delayed, and 74 tests failed. With more try pushes, also on debug builds, I found:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;40 to ignore:&lt;/strong&gt; they only exceeded the timeout threshold, which is expected when every &lt;code&gt;fsync&lt;/code&gt; takes 300 ms. A few crash reporter tests also failed because of ptrace.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2101167&quot; title=&quot;Bug 2101167 - [meta] Fix the tests that fail when fsync is slow&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;17 clearly worth fixing&lt;/a&gt;:&lt;/strong&gt; &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=2017266,1313136,2100963,2100964,1242115,2100965,1775754,2100970,2100971,2100979,1942953,2100982,2100985&quot; title=&quot;13 bugs&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;13 tests&lt;/a&gt; and &lt;a href=&quot;https://bugzilla.mozilla.org/buglist.cgi?bug_id=2100988,2100991,2100992,2100994&quot; title=&quot;4 bugs&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;4 Firefox bugs&lt;/a&gt;. A few interesting examples:
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2100992&quot; title=&quot;Bug 2100992 - Smart Window sidebar doesn't load starter prompts for a tab while another tab's reply is still generating&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Starter prompts weren't loaded&lt;/a&gt; for a Smart Window tab while another tab's reply was generating. &lt;a href=&quot;https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Faiwindow%2Fui%2Ftest%2Fbrowser%2Fstarters%2Fbrowser_starters_sidebar_loading.js&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;browser_starters_sidebar_loading.js&lt;/code&gt;&lt;/a&gt; failed up to 11.6% of the time on Linux, and the cause was a Firefox bug rather than a test bug.&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2100988&quot; title=&quot;Bug 2100988 - History notifies pages-rank-changed before committing the inserted visit&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;History notified&lt;/a&gt; that a page's ranking changed before storing the visit, so any code reacting to that notification could read the database too early. &lt;a href=&quot;https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Faiwindow%2Fmodels%2Ftests%2Fbrowser%2Fbrowser_JourneyManager.js&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;browser_JourneyManager.js&lt;/code&gt;&lt;/a&gt; failed up to 3.4% of the time because of it.&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=1242115&quot; title=&quot;Bug 1242115 - Intermittent e10s browser_crashedTabs.js | Test timed out&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Intermittent since 2016&lt;/a&gt;, &lt;a href=&quot;https://tests.firefox.dev/test.html?test=browser%2Fcomponents%2Fsessionstore%2Ftest%2Fbrowser_crashedTabs.js&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;code&gt;browser_crashedTabs.js&lt;/code&gt;&lt;/a&gt; failed every time with the delay, and &lt;a href=&quot;https://phabricator.services.mozilla.com/D348607&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;the fix&lt;/a&gt; was a missing &lt;code&gt;await&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;28 more to investigate later:&lt;/strong&gt; the failure didn't reproduce locally with the delay alone, or also reproduced without it. A delay can make a test fail even when what it really needs to wait for isn't disk I/O, so these need more investigation.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;To run the mochitests this way on try, make &lt;code&gt;testing/mochitest/runtests.py&lt;/code&gt; run Firefox under &lt;code&gt;strace&lt;/code&gt; when no debugger is given, by adding an &lt;code&gt;else&lt;/code&gt; branch &lt;a href=&quot;https://searchfox.org/firefox-main/rev/bc2fd94327402b85e44e1b47866d88fd420b0b05/testing/mochitest/runtests.py#2984-2986&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;where it sets &lt;code&gt;debug_args&lt;/code&gt;&lt;/a&gt;:&lt;/p&gt;
+&lt;pre class=&quot;code&quot;&gt;&lt;code class=&quot;hljs language-python&quot;&gt;&lt;span class=&quot;hljs-keyword&quot;&gt;else&lt;/span&gt;:
+    debug_args = [&lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;strace&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;-f&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;--seccomp-bpf&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;-o&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;/dev/null&amp;quot;&lt;/span&gt;,
+                  &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;-e&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;trace=fsync,fdatasync&amp;quot;&lt;/span&gt;,
+                  &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;-e&amp;quot;&lt;/span&gt;, &lt;span class=&quot;hljs-string&quot;&gt;&amp;quot;inject=fsync,fdatasync:delay_exit=300000&amp;quot;&lt;/span&gt;]
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Then push to try, selecting only Linux jobs that aren't ASan. The test docker images &lt;a href=&quot;https://bugzilla.mozilla.org/show_bug.cgi?id=2100983&quot; title=&quot;Bug 2100983 - Add strace to the Ubuntu 24.04 test docker image&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;now include &lt;code&gt;strace&lt;/code&gt;&lt;/a&gt;, so these try pushes no longer need to rebuild them.&lt;/p&gt;
+&lt;p&gt;Slow disks are now one more source of intermittent failures that we can reproduce, and fix.&lt;/p&gt;
+</description>
+  </item>
 
   <item>
     <title>Every mochitest can now run alone, and twice in a row</title>
@@ -898,25 +966,6 @@ to the &lt;a href=&quot;https://wiki.mozilla.org/Community:SummerOfCode14&quot;&
 &lt;p&gt;Our scripts are all in the &lt;a href=&quot;http://hg.instantbird.org/bio-merge/&quot;&gt;bio-merge&lt;/a&gt; hg repository. The result of step 4. is a 120MB text file with each line being the JSON representation of an event that needs to be replayed. We tested replaying events on bugzilla-dev.allizom.org first for a single bug, then for a few set of bugs that had dependencies. Finally we replayed our whole set of bugs (2294 bugs, 20984 events), and after fixing the issues that surfaced during that test run, we were ready to do the final import.&lt;/p&gt;
 &lt;p&gt;The final import took 848 minutes to complete (14 hours). 240 events failed to replay because some components didn't have on BMO the exact names the script expected. I fixed the script and replayed these again.&lt;/p&gt;
 &lt;p&gt;We finished by adding comments in all existing BIO bugs giving the new URL, and closed BIO (it's now read-only).&amp;nbsp; As of &lt;span class=&quot;bz_comment_time&quot;&gt;2013-12-30, new Instantbird bugs should be filed on bugzilla.mozilla.org, in the &lt;a href=&quot;https://bugzilla.mozilla.org/enter_bug.cgi?product=Instantbird&quot;&gt;Instantbird&lt;/a&gt; product for UI bugs, in the &lt;a href=&quot;https://bugzilla.mozilla.org/enter_bug.cgi?product=Chat%20Core&quot;&gt;Chat Core&lt;/a&gt; product for backend issue (this part of the code is shared with Thunderbird), and in the &lt;a href=&quot;https://bugzilla.mozilla.org/enter_bug.cgi?product=Instantbird Servers&quot;&gt;Instantbird Servers&lt;/a&gt; product of issues with our servers.&lt;br /&gt;&lt;/span&gt;&lt;/p&gt;</description>
-  </item>
-
-  <item>
-    <title>Instantbird 1.0, sorti simultanément en 11 langues (dont le français évidemment)</title>
-    <link>http://blog.queze.net/post/2011/06/28/Instantbird-1.0%2C-sorti-simultan%C3%A9ment-en-11-langues-%28dont-le-fran%C3%A7ais-%C3%A9videmment%29</link>
-    <guid isPermaLink="false">urn:md5:9f4fd6a092824126812ed44af9adc397</guid>
-    <pubDate>Tue, 28 Jun 2011 16:12:19 +0200</pubDate>
-    <dc:creator>Florian Quèze</dc:creator>
-    <category>Mozilla</category>
-    <category>Instantbird</category>
-    <description>    
-   &lt;p&gt;&lt;a href=&quot;http://instantbird.com/&quot;&gt;Instantbird 1.0&lt;/a&gt; vient de sortir.&lt;/p&gt;
-&lt;p&gt;&lt;a href=&quot;http://www.instantbird.com/&quot;&gt;&lt;img src=&quot;http://www.instantbird.com/press/logos/instantbird-text-512x128.png&quot; alt=&quot;Instantbird logo&quot; /&gt;&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Cette version apporte de très nombreuses améliorations. Cette fois ci, non seulement le logiciel en lui-même est traduit, mais le site web aussi, alors pour savoir ce qui est changé depuis la version précédente, il suffit donc tout simplement d'&lt;a href=&quot;http://www.instantbird.com/release-notes.html&quot;&gt;aller voir sur le site d'Instantbird&lt;/a&gt; lui-même &lt;img src=&quot;http://blog.queze.net/smileys/sourire.png&quot; alt=&quot;:)&quot; /&gt;.&lt;/p&gt;
-
-&lt;p&gt;&lt;a href=&quot;http://www.instantbird.com/&quot;&gt;&lt;img src=&quot;http://www.instantbird.com/press/screenshots/1.0-winaero-screenshot-homepage-big.png&quot; alt=&quot;Instantbird 1.0 - copie d'écran sur Windows 7&quot;/&gt;&lt;/a&gt;&lt;/p&gt;
-
-&lt;p&gt;De nombreux blogs reprennent déjà l'information. N'hésitez pas à faire de même (ou à partager sur Facebook ou twitter) afin que vos amis en profitent aussi&amp;nbsp;!&lt;/p&gt;
-</description>
   </item>
 
 </channel>
