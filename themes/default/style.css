@@ -225,6 +225,13 @@ sup {
 	display: inline;
 	border-bottom: none;
 }
+#topnav .topnav-drafts a {
+	background: #ffc107;
+	color: #000;
+	font-weight: bold;
+	border-radius: 4px;
+	padding: 0 4px;
+}
 
 #sidebar .syndicate ul {
 	border-top: none;
