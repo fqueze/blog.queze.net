@@ -17,6 +17,8 @@ export default {
   updatedTimezone: 'Europe/Berlin',
   dateFormat: '%A, %B %e %Y',
   timeFormat: '%H:%M',
+  // `npm run serve` builds the drafts too, and links to them from the sidebar.
+  isDev: process.env.ELEVENTY_ENV == 'dev',
   postsPerPage: 10,
   postsPerFeed: 20,
   // Categories, in display order. 'url' is used in /category/<url>.
