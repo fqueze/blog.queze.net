@@ -36,7 +36,33 @@
   <div id="content">
 
 
-    <div id="p84" class="post odd first" lang="en" xml:lang="en">
+    <div id="p83" class="post odd first" lang="en" xml:lang="en">
+    <p class="day-date">Tuesday, May 23 2006</p>
+
+    <h2 class="post-title"><a
+    href="/post/2006/05/23/Et-un-navigateur-pourri%2C-un-%21">Et un navigateur pourri, un !</a></h2>
+
+    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
+    on Tuesday, May 23 2006, 20:29
+    
+    </p>
+
+    
+
+    <div class="post-content">
+   <p>Je viens, en analysant les logs d'apache de trouver pour la première fois une trace du passage sur le site <a href="http://naturailes.queze.net">naturailes.queze.net</a> d'un navigateur incompatible avec le système de protection d'images utilisé.</p>
+<p>Ce navigateur est sans surprise ... IE&nbsp;! Enfin j'avais fait un gros effort pour obtenir la compatibilité avec IE6, IE5, ... Donc là, il s'agit d'une version exotique d'IE&nbsp;!</p>
+<pre>Mozilla/4.0 (compatible; MSIE 5.22; Mac_PowerPC)</pre>
+<p>Problème constaté&nbsp;: ce navigateur ne charge pas correctement les images de fond (css). J'ai dans la feuille de style par exemple <code>#csa{[...];background-image:url('Imgpm5nem.jpg');}</code>. Et dans le log d'apache, je retrouve, ô surprise, <code>"GET /'Imgpm5nem.jpg' HTTP/1.1" 404</code>.</p>
+<p>Alors là, je me suis dit que peut-être qu'il y avait une erreur dans ma syntaxe et qu'elle était tolérée par d'autre navigateurs. (ma feuille de style étant valide d'après le validateur du W3C, je n'y croyais quand même pas trop <img src="/smileys/clin_d'oeil.png" alt=";-)" />). Je suis donc allé vérifier sur le site du W3C dans la spécification CSS2. La plus part de leurs exemples semblent utiliser des double-quotes et non des simple-quotes, mais l'explication est très claire sur ce point&nbsp;:</p>
+<blockquote><p>The format of a URI value is 'url(' followed by optional whitespace followed by an optional single quote (') or double quote (") character followed by the URI itself, followed by an optional single quote (') or double quote (") character followed by optional whitespace followed by ')'. The two quote characters must be the same.</p></blockquote>
+<p>Ma feuille de style est donc valide, et ce navigateur pourri. Bilan&nbsp;: mes sites sont incompatibles avec IE mac 5.22 <img src="/smileys/sourire2.png" alt="^^" />.</p>
+</div>
+
+    
+    </div>
+
+    <div id="p84" class="post  " lang="en" xml:lang="en">
     <p class="day-date">Monday, April 24 2006</p>
 
     <h2 class="post-title"><a
@@ -120,7 +146,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p57" class="post  " lang="fr" xml:lang="fr">
+    <div id="p57" class="post odd " lang="fr" xml:lang="fr">
     <p class="day-date">Wednesday, April 19 2006</p>
 
     <h2 class="post-title"><a
@@ -150,7 +176,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p119" class="post odd " lang="en" xml:lang="en">
+    <div id="p119" class="post  " lang="en" xml:lang="en">
     
 
     <h2 class="post-title"><a
@@ -175,7 +201,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p85" class="post  " lang="en" xml:lang="en">
+    <div id="p85" class="post odd " lang="en" xml:lang="en">
     <p class="day-date">Tuesday, April 18 2006</p>
 
     <h2 class="post-title"><a
@@ -195,7 +221,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p58" class="post odd " lang="fr" xml:lang="fr">
+    <div id="p58" class="post  " lang="fr" xml:lang="fr">
     <p class="day-date">Sunday, April  9 2006</p>
 
     <h2 class="post-title"><a
@@ -221,7 +247,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p26" class="post  " lang="fr" xml:lang="fr">
+    <div id="p26" class="post odd " lang="fr" xml:lang="fr">
     <p class="day-date">Sunday, April  2 2006</p>
 
     <h2 class="post-title"><a
@@ -249,7 +275,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p27" class="post odd " lang="fr" xml:lang="fr">
+    <div id="p27" class="post  " lang="fr" xml:lang="fr">
     <p class="day-date">Thursday, March 16 2006</p>
 
     <h2 class="post-title"><a
@@ -271,7 +297,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p59" class="post  " lang="fr" xml:lang="fr">
+    <div id="p59" class="post odd " lang="fr" xml:lang="fr">
     <p class="day-date">Saturday, March 11 2006</p>
 
     <h2 class="post-title"><a
@@ -294,7 +320,7 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
     
     </div>
 
-    <div id="p60" class="post odd " lang="fr" xml:lang="fr">
+    <div id="p60" class="post  " lang="fr" xml:lang="fr">
     <p class="day-date">Thursday, March  9 2006</p>
 
     <h2 class="post-title"><a
@@ -314,40 +340,6 @@ Enfin une bonne nuit de sommeil <img src="/smileys/sourire.png" alt=":-)" />.</p
  <a href="http://location.queze.net/ViewDep0.3b4.xpi" title="View Dependencies 0.3b3">View Dependencies 0.3 beta 4</a>
 </p>
 <p>Si vous trouvez encore des bugs, n'hésitez pas à me le faire savoir avant que cette version devienne la 0.3 finale.</p><h3>Edité le 2006-03-10 à 18:52:31.</h3>
-</div>
-
-    
-    </div>
-
-    <div id="p28" class="post  " lang="fr" xml:lang="fr">
-    <p class="day-date">Wednesday, March  1 2006</p>
-
-    <h2 class="post-title"><a
-    href="/post/2006/03/01/make-install">make install</a></h2>
-
-    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
-    on Wednesday, March  1 2006, 18:27
-    
-    </p>
-
-    <ul class="post-tags">
-    <li><a href="/tag/Erreurs">Erreurs</a></li>
-    </ul>
-
-    <div class="post-content">
-   <pre style="background-color: black; color: white; margin-right:1cm; padding: 1em 1em;">
-<span style="color: red;">Paradis</span> <span style="color: rgb(0,191,255);">bebetes_show</span> # make install
-[...]
-cp -r /* /usr/lib
-</pre>
-<ul>
- <li>W.&nbsp;: Ne lancez pas <code>make install</code>, ça n'a pas été testé depuis longtemps et ça ne doit plus marcher...</li>
- <li>J.&nbsp;: Pas grave, je teste <img src="/smileys/sourire.png" alt=":-)" />.<br/>
-     [...]<br/>
-     C'est long... <img src="/smileys/sourire2.png" alt="^^" /><br/>
-     Ahhhh <img src="/smileys/pleure.png" alt=":'(" /></li>
-</ul>
-<p><img alt="Photo de l'écran" src="/pict/makeinstall.jpg" /></p>
 </div>
 
     
