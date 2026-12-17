@@ -36,6 +36,23 @@ export default function (eleventyConfig) {
     };
   });
 
+  // {% post My-other-post some text %} links 'some text' to posts/<date>-My-other-post.md,
+  // with the post's title as tooltip; {% post My-other-post %} is just its URL.
+  eleventyConfig.addLiquidTag('post', () => ({
+    parse(tagToken) {
+      [, this.slug, this.label] = tagToken.args.match(/^(\S+)\s*(.*)$/);
+    },
+    render(ctx) {
+      const post = ctx.environments.collections.all.find(p =>
+        p.inputPath.startsWith('./posts/') && p.fileSlug == this.slug);
+      if (!post)
+        throw new Error(`No post ${this.slug}`);
+      if (!this.label)
+        return post.url;
+      return `[${this.label}](${post.url} "${post.data.title.replaceAll('"', '\\"')}")`;
+    },
+  }));
+
   // Everything the listings, archives and feeds need, computed from the posts.
   eleventyConfig.addCollection('blog', api => buildBlog(api.getFilteredByGlob('posts/*.md'), site));
 

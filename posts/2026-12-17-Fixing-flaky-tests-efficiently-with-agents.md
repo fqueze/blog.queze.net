@@ -10,15 +10,15 @@ Ask an AI agent to fix an intermittent test failure, and it will produce a patch
 
 When pointed at a log that doesn't say what happened, agents often produce fixes for issues they made up. When they find a real race by reading the code, it may not be the one failing in CI: the fix gets reviewed and landed, the failure still occurs, and we have to work on it again.
 
-Introducing delays to make the test fail more often, with chaos mode or by [simulating a slow CI machine](/post/2026/12/07/Reproducing-CI-only-failures-on-a-fast-workstation.html), has the same problem: it produces a failure we can reproduce, not necessarily the one that's painful in CI.
+Introducing delays to make the test fail more often, with chaos mode or by {% post Reproducing-CI-only-failures-on-a-fast-workstation simulating a slow CI machine %}, has the same problem: it produces a failure we can reproduce, not necessarily the one that's painful in CI.
 
-Some of our test harnesses [run with the profiler enabled](/post/2026/11/25/Debugging-an-intermittent-failure-that-never-reproduced-locally.html), so a failing test comes with detailed information about what happened. We can thus know what happens even for failures we don't know how to reproduce yet, even for one that happens once a week. My workflow uses the profile not to decide which fix to write, but to find which behavior actually triggered the failure, typically a race, so that the agent knows what needs to be reproduced.
+Some of our test harnesses {% post Debugging-an-intermittent-failure-that-never-reproduced-locally run with the profiler enabled %}, so a failing test comes with detailed information about what happened. We can thus know what happens even for failures we don't know how to reproduce yet, even for one that happens once a week. My workflow uses the profile not to decide which fix to write, but to find which behavior actually triggered the failure, typically a race, so that the agent knows what needs to be reproduced.
 
 To work quickly on a fix, and be confident it works, we first need a way to reproduce the failure locally. So the agent widens the race the profile shows, with a delay or a forced flush, until the test fails locally the way it failed in CI.
 
 In the rare cases where the profile doesn't show enough to know where to widen, the agent writes DEBUG patches that add specific debug logging or profiler markers, and that I can push to try. Some of these markers are more generally useful and worth landing, so that the next similar investigation can happen in a single step.
 
-A fix that works locally can still fail on other platforms, or break another test. So every fix goes to try, with the jobs where the failure happened repeated, and [test-verify](/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row.html) for the changed tests. A failure is sent back to the agent whose patch caused it, and the work resumes until the fix is reliable.
+A fix that works locally can still fail on other platforms, or break another test. So every fix goes to try, with the jobs where the failure happened repeated, and {% post Every-mochitest-can-now-run-alone-and-twice-in-a-row test-verify %} for the changed tests. A failure is sent back to the agent whose patch caused it, and the work resumes until the fix is reliable.
 
 To enforce that none of these steps is skipped, the agent must write down detailed evidence: what it found, how it reproduced the failure, and how often the test failed without and with the fix. Having to write them keeps the agent from presenting a fix that no data supports. These notes also give observability into the process, to debug it when it fails, or to optimize it. In most cases, no human reads them.
 
@@ -35,6 +35,6 @@ Reviewers shouldn't have to redo that work either. The test plan gives them, in 
 > - Reproduced locally on Linux, opt build, headless: `--setpref ui.prefersReducedMotion=1` plus a layout flush after `addTab` timed out 6 of 6 runs without the fix, 0 of 6 with it.
 > - With the fix, 3 of 3 plain runs and 3 of 3 widened runs passed; `--verify` passes with and without the pref.
 
-The debugging story isn't in the test plan, where it would get in the way of reviewing. I can still share some of the stories worth sharing [as](/post/2026/11/23/Debugging-a-Windows-crash-that-left-no-crash-report.html) [blog](/post/2026/11/25/Debugging-an-intermittent-failure-that-never-reproduced-locally.html) [posts](/post/2026/12/07/Reproducing-CI-only-failures-on-a-fast-workstation.html).
+The debugging story isn't in the test plan, where it would get in the way of reviewing. I can still share some of the stories worth sharing {% post Debugging-a-Windows-crash-that-left-no-crash-report as %} {% post Debugging-an-intermittent-failure-that-never-reproduced-locally blog %} {% post Reproducing-CI-only-failures-on-a-fast-workstation posts %}.
 
 The patches that reach reviewers fix the failures seen in CI, with the proof right there in the test plan. Trusting them takes a glance rather than an investigation, and that helps test fixes flow quickly.

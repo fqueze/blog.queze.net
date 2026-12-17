@@ -54,7 +54,7 @@ Expect timeouts in tests that write to disk many times. Note: `strace` uses ptra
 
 ## How I found the slow disk trick
 
-Before landing the [repeat jobs](/post/2026/11/28/Every-mochitest-can-now-run-alone-and-twice-in-a-row.html), [`browser_private_ls.js`](https://searchfox.org/firefox-main/source/dom/localstorage/test/browser_private_ls.js) failed in 3 of the 4 Linux opt jobs of my last try push that ran it. This rate was high enough to make me think my patches had caused it, so I asked an agent to fix it.
+Before landing the {% post Every-mochitest-can-now-run-alone-and-twice-in-a-row repeat jobs %}, [`browser_private_ls.js`](https://searchfox.org/firefox-main/source/dom/localstorage/test/browser_private_ls.js) failed in 3 of the 4 Linux opt jobs of my last try push that ran it. This rate was high enough to make me think my patches had caused it, so I asked an agent to fix it.
 
 The test waits for a private window's localStorage database to appear on disk, then reads its first 100 bytes to check that they are encrypted. Locally, it passed 20 times out of 20, and also on a single core and in chaos mode. The agent figured out that the check could only fail if the file was still empty when the test read it, and measured that locally the file stays empty for only 0.3 ms. Then it wrote:
 
