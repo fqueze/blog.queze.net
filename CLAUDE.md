@@ -18,5 +18,6 @@ For posts in the Mozilla category, also follow [mozilla.md](mozilla.md).
 - Verify subagent claims (authorship, dates, status) before using them.
 
 ## Links
+- Link to another post with `{% post <file name without date> link text %}`, not its URL.
 - Put the link on the phrase it supports, not on a jargon word that looks like a definition link.
 - If there's no doc for something, don't link to a loosely related page.
