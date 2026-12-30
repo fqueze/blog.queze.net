@@ -238,3 +238,8 @@ mark.review-highlight:hover {
     color: #e5e7eb;
   }
 }
+
+/* General comment, at the end (review-mode.js setUpGeneral) */
+.review-general { margin: 1.5rem 0; padding: .75rem; background: #f6f6f3; border: 1px solid #ddd; border-radius: 3px; }
+.review-general textarea { display: block; box-sizing: border-box; width: 100%; padding: .5rem; font: inherit; border: 1px solid #ddd; border-radius: 3px; resize: vertical; }
+.review-general-note { margin-bottom: .5rem; padding: .4rem .6rem; white-space: pre-wrap; color: #666; border-left: 3px solid #ddd; }

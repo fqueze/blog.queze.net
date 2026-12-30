@@ -27,8 +27,12 @@
   // State
   // ---------------------------------------------------------------------------
   let comments = [];
-  const draftSlug = location.pathname.match(/\/draft\/([^/]+)/)[1];
   const article = document.querySelector('.post');
+  // A draft's comments are in its data.json; another document (a post's
+  // structure.md, see factory/server.js) says where its are.
+  const draftSlug = article.dataset.slug ?? location.pathname.match(/\/draft\/([^/]+)/)[1];
+  const dataUrl = article.dataset.commentsUrl ?? `/api/draft/${draftSlug}/data`;
+  const commentsUrl = article.dataset.commentsUrl ?? `/api/draft/${draftSlug}/comments`;
   let pendingSelection = null;
   let selectionTimer = null;
   let mouseDown = false;
@@ -40,13 +44,14 @@
 
   async function init() {
     try {
-      const r = await fetch(`/api/draft/${draftSlug}/data`);
+      const r = await fetch(dataUrl);
       comments = (await r.json()).comments || [];
     } catch (_) {
       comments = [];
     }
 
     for (const comment of comments) {
+      if (comment.general) continue;
       const range = findAnchorRange(comment.anchor);
       if (!range) {
         console.warn('[Review] Anchor not found for comment', comment.id);
@@ -55,11 +60,12 @@
       applyHighlight(range, comment.id);
     }
     updateBannerCount();
+    setUpGeneral();
     document.querySelector('.review-comment-count')
       .addEventListener('click', () => exportComments(comments, false));
     document.querySelector('.review-export-new-btn')
       .addEventListener('click', () => exportComments(comments.filter(c => !c.exported), true));
-    document.querySelector('.review-publish-btn').addEventListener('click', publishDraft);
+    document.querySelector('.review-publish-btn')?.addEventListener('click', publishDraft);
 
     document.addEventListener('mousedown', () => { mouseDown = true; });
     document.addEventListener('mouseup', () => {
@@ -502,11 +508,58 @@
   }
 
   // ---------------------------------------------------------------------------
+  // General comment, as md-viewer's stack viewer: a box at the end for what is
+  // said once it has all been read, on no passage. Saved as it's typed; sent,
+  // it stays above the box, read-only, and the box starts a new one.
+  // ---------------------------------------------------------------------------
+
+  let generalId = null;
+  let generalTimer = null;
+
+  function setUpGeneral() {
+    const section = document.createElement('section');
+    section.className = 'review-general';
+    for (const c of comments.filter(c => c.general && c.exported)) {
+      const note = document.createElement('div');
+      note.className = 'review-general-note';
+      note.title = 'Sent';
+      note.textContent = c.text;
+      section.append(note);
+    }
+    const textarea = document.createElement('textarea');
+    textarea.rows = 4;
+    textarea.placeholder = 'A comment on the whole document';
+    const unsent = comments.find(c => c.general && !c.exported);
+    if (unsent) { generalId = unsent.id; textarea.value = unsent.text; }
+    textarea.addEventListener('input', () => {
+      clearTimeout(generalTimer);
+      generalTimer = setTimeout(() => typedGeneral(textarea.value.trim()), 500);
+    });
+    section.append(textarea);
+    article.after(section);
+  }
+
+  async function typedGeneral(text) {
+    const comment = generalId && comments.find(c => c.id === generalId);
+    if (!text) {
+      if (comment) comments.splice(comments.indexOf(comment), 1);
+      generalId = null;
+    } else if (comment) {
+      comment.text = text;
+    } else {
+      generalId = 'c' + Date.now();
+      comments.push({ id: generalId, general: true, text, timestamp: new Date().toISOString() });
+    }
+    updateBannerCount();
+    await persistComments();
+  }
+
+  // ---------------------------------------------------------------------------
   // Server sync
   // ---------------------------------------------------------------------------
 
   async function persistComments() {
-    const r = await fetch(`/api/draft/${draftSlug}/comments`, {
+    const r = await fetch(commentsUrl, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comments })
@@ -539,6 +592,7 @@
     if (!subset.length) { alert('No comment to export'); return; }
 
     const lines = subset.map((c, i) => {
+      if (c.general) return `${i + 1}. On the whole:\n   ${c.text}`;
       const quoted = c.selectedText || c.anchor.exact;
       const before = c.anchor.prefix ? `...${c.anchor.prefix}` : '';
       const after = c.anchor.suffix ? `${c.anchor.suffix}...` : '';
