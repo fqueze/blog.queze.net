@@ -5,6 +5,7 @@ import site from './_data/site.js';
 import { buildBlog } from './lib/blog.js';
 import { draftMiddleware } from './lib/drafts.js';
 import { cutString, escapeHTML } from './lib/dotclear.js';
+import { factoryProxy } from './factory/proxy.js';
 
 export default function (eleventyConfig) {
   eleventyConfig.setNunjucksEnvironmentOptions({ autoescape: true });
@@ -59,11 +60,19 @@ export default function (eleventyConfig) {
   // Drafts and their review mode, only with `npm run serve` (see lib/drafts.js).
   if (process.env.ELEVENTY_ENV == 'dev') {
     eleventyConfig.addCollection('drafts', api => api.getFilteredByGlob(['draft/*.md', 'draft/*/index.md']));
-    eleventyConfig.addPassthroughCopy('draft/review-mode.*');
-    eleventyConfig.addPassthroughCopy('draft/*/*.{jpg,jpeg,png,gif,webp,svg}');
+    eleventyConfig.addPassthroughCopy('draft/{review-mode,factory}.*');
+    eleventyConfig.addPassthroughCopy('draft/*/**/*.{jpg,jpeg,png,gif,webp,svg}');
     // Comments are saved without reloading the page being reviewed.
     eleventyConfig.watchIgnores.add('draft/*/data.json');
-    eleventyConfig.setServerOptions({ middleware: [draftMiddleware] });
+    // What the factory and its agents write (see factory/) isn't a page, and
+    // only the draft itself changes the page.
+    for (const path of ['draft/*/{scope,structure}.md', 'draft/*/data/**', 'draft/*/jobs/**']) {
+      eleventyConfig.ignores.add(path);
+      eleventyConfig.watchIgnores.add(path);
+    }
+    for (const path of ['draft/ideas.jsonl', 'draft/*/events.jsonl'])
+      eleventyConfig.watchIgnores.add(path);
+    eleventyConfig.setServerOptions({ middleware: [draftMiddleware, factoryProxy] });
   } else {
     eleventyConfig.ignores.add('draft/**');
   }

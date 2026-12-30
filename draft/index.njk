@@ -5,34 +5,39 @@ permalink: /draft/index.html
 {% extends "base.njk" %}
 {% block robots %}NOINDEX, NOFOLLOW, NOARCHIVE{% endblock %}
 {% block title %}Drafts - {{ site.name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="/draft/factory.css" />
+{% endblock %}
 {% block content %}
   <h2>Drafts</h2>
-  <p>Only built by <code>npm run serve</code>. Add a draft as
-  <code>draft/&lt;name&gt;.md</code>, with its images in <code>draft/&lt;name&gt;/</code>.</p>
+  <p id="factory-down" class="error" hidden></p>
 
-  {% set unpublished = [] %}{% set published = [] %}
-  {% for d in collections.drafts %}
-    {% if d.data.draftInfo.published %}{% set published = (published.push(d), published) %}
-    {% else %}{% set unpublished = (unpublished.push(d), unpublished) %}{% endif %}
-  {% endfor %}
+  <form id="new-idea">
+    <input name="title" placeholder="A new post idea" required>
+    <textarea name="what" rows="2" placeholder="What it would be about (optional)"></textarea>
+    <button>Add idea</button>
+  </form>
 
-  {% if unpublished.length %}<ul>{% for d in unpublished %}
-    <li>🚧 <a href="{{ d.url }}">{{ d.data.title }}</a>
-    <span class="draft-comments" data-slug="{{ d.data.slug }}"></span></li>
-  {% endfor %}</ul>{% else %}<p>No draft.</p>{% endif %}
+  <h3>Ready for review</h3>
+  <ul id="ready" class="factory-list"></ul>
+  <h3>In progress</h3>
+  <ul id="progress" class="factory-list"></ul>
+  <h3>Ideas</h3>
+  <ul id="ideas" class="factory-list"></ul>
 
-  {% if published.length %}<h3>Already published</h3><ul>{% for d in published %}
-    <li>✅ <a href="{{ d.url }}">{{ d.data.title }}</a>
-    (<a href="{{ d.data.draftInfo.url }}">post</a>)</li>
-  {% endfor %}</ul>{% endif %}
+  <h3>Published</h3>
+  {%- set posts = [] %}{% for d in collections.drafts %}{% if d.data.draftInfo.published %}{% set posts = (posts.push(d), posts) %}{% endif %}{% endfor %}
+  {%- set posts = posts | sort(true, false, 'data.draftInfo.published') %}
+  <ul class="factory-list">{% for d in posts %}
+    {%- set post = collections.blog.byInputPath['./' + d.data.draftInfo.post] %}
+    <li{% if loop.index > 5 %} hidden{% endif %}><details class="row" data-key="published:{{ d.data.slug }}"><summary>
+      <span class="line1"><span class="name">{{ d.data.title }}</span><span class="right">{{ d.data.draftInfo.published | truncate(10, true, '') }}</span></span>
+      <span class="line2">{{ post.description if post }}</span></summary>
+      <div class="body"><p><a href="{{ d.data.draftInfo.url }}">Post</a> · <a href="{{ d.url }}">Draft</a></p></div></details></li>
+    {%- if loop.index == 5 and posts.length > 5 %}
+    <li class="more">{{ posts.length - 5 }} more</li>{% endif %}
+  {%- else %}<li class="none">None.</li>
+  {%- endfor %}</ul>
 
-  <script>
-  // Comment counts change without a rebuild, as data.json isn't watched.
-  for (const span of document.querySelectorAll('.draft-comments')) {
-    fetch(`/api/draft/${span.dataset.slug}/data`).then(r => r.json()).then(data => {
-      const n = (data.comments || []).length;
-      if (n) span.textContent = `— ${n} comment${n > 1 ? 's' : ''}`;
-    });
-  }
-  </script>
+  <script src="/draft/factory.js"></script>
 {% endblock %}

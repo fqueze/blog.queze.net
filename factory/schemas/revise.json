@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string", "description": "One or two sentences: what changed in the draft." },
+    "replies": {
+      "type": "array",
+      "description": "A reply for each finding or comment you didn't apply as asked, saying why.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "about": { "type": "string", "description": "The quoted text of the finding or comment." },
+          "reply": { "type": "string" }
+        },
+        "required": ["about", "reply"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["summary", "replies"],
+  "additionalProperties": false
+}

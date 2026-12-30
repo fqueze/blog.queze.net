@@ -52,9 +52,26 @@ in `npm run build`).
 
 On a draft page, select text to comment on it; comments are saved in
 `draft/<name>/data.json`. The banner buttons copy them as a prompt for Claude.
-"Publish" writes `posts/<today>-<slug>.md` dated now (a date prefix of
-`<name>` is dropped), copies the images to `pict/`, and shows the git commands
-to push it. Adapted from combien-consomme.fr.
+"Publish" writes `posts/<today>-<slug>.md` dated now (`backdated: true` keeps
+the draft's `date`), with the slug made from its title, copies the images it
+references to `pict/` (`bx/IMG_1.jpg` goes to `pict/bx/IMG_1.jpg`), and shows
+the git commands to push it. Adapted from combien-consomme.fr.
+
+## The factory
+
+`npm start` runs `npm run serve` and `factory/orchestrator.js`, which runs
+Claude agents (Opus) to prepare posts, waiting for a click between each step:
+ideas (`draft/ideas.jsonl`) → your scope → questions to research → research
+(`draft/<name>/data/`) → `structure.md` → draft → critical review and your
+comments → revision. Agents run in
+[mozsb](https://github.com/padenot/moz-local-sandbox/) (`mozsb claude`,
+or plain `claude` when `npm start` itself runs in it). Each post's history is in `draft/<name>/events.jsonl`, its
+jobs in `draft/<name>/jobs/`; prompts and report schemas are in `factory/`.
+The factory loads `.env` (not in git) if it exists: put
+`CLAUDE_CONFIG_DIR=/path/to/config` there to run the agents with another
+Claude account.
+Profile links expect a Firefox Profiler on http://localhost:4242, and use
+`../claude-profiler` (or `$CLAUDE_PROFILER`).
 
 ## Layout
 

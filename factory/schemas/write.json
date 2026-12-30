@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string", "description": "One or two sentences: what the draft covers, and any TODO: left in it." }
+  },
+  "required": ["summary"],
+  "additionalProperties": false
+}

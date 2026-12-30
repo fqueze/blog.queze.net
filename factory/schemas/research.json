@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "description": "The answer to the question in one or two short lines, as Florian would read it in a list: the facts, not what you did."
+    },
+    "summary": {
+      "type": "string",
+      "description": "What you did, and what you could not find or verify, in one to three sentences."
+    },
+    "markdown": {
+      "type": "string",
+      "description": "The whole content of the data file, in Markdown. The factory writes it."
+    }
+  },
+  "required": [
+    "answer",
+    "summary",
+    "markdown"
+  ],
+  "additionalProperties": false
+}

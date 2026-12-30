@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": { "type": "string", "description": "The exact text of the draft the finding is about, copied character for character, as short as it can be while unique." },
+          "problem": { "type": "string", "description": "What's wrong, in one sentence, with the evidence when it's about accuracy." },
+          "fix": { "type": "string", "description": "The proposed replacement text, or what to do." }
+        },
+        "required": ["quote", "problem", "fix"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["findings"],
+  "additionalProperties": false
+}

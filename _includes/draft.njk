@@ -4,6 +4,7 @@
 {% block title %}[Draft] {{ title }} - {{ site.name }}{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="/draft/review-mode.css" />
+  <link rel="stylesheet" href="/draft/factory.css" />
 {% endblock %}
 {% block bodyClass %}dc-post{% endblock %}
 {% block content %}
@@ -20,6 +21,7 @@
     </div>
   </div>
   <div class="review-publish-results" hidden></div>
+  <div id="factory-panel" data-slug="{{ slug }}"></div>
 
   <div class="post">
     <h2 class="post-title">{{ title }}</h2>
@@ -35,4 +37,5 @@
     <div class="post-content">{{ content | safe }}</div>
   </div>
   <script src="/draft/review-mode.js"></script>
+  <script src="/draft/factory.js"></script>
 {% endblock %}

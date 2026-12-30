@@ -1,0 +1,96 @@
+/* The factory's controls (draft/factory.js) and its pages (factory/server.js). */
+#new-idea { display: grid; gap: .4em; margin: 1em 0 2em; }
+#new-idea input, #new-idea textarea { font: inherit; padding: .3em; }
+#new-idea button { justify-self: start; }
+
+/* Rows, as fix-factory's landed patches: one line, two when hovered, the
+   whole item once opened. */
+.factory-list { padding: 0; margin: 0 0 1em; list-style: none; }
+.factory-list > li.none { color: #888; padding: 3px 6px; }
+.factory-list > li.more { padding: 3px 6px; cursor: pointer; color: #6a7d1e; }
+.factory-list > li.more:hover { text-decoration: underline; }
+details.row { border: 1px solid transparent; border-radius: 4px; }
+details.row > summary { display: block; list-style: none; cursor: pointer; padding: 3px 6px; }
+details.row > summary::-webkit-details-marker { display: none; }
+details.row .line1 { display: flex; gap: .8em; align-items: baseline; }
+details.row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.row .right { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #777; font-size: .85em; }
+details.row .line2 { display: block; max-height: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #777; font-size: .85em; }
+details.row:not([open]):hover { border-color: #ddd; background: #fafaf5; }
+details.row:not([open]):hover .line2 { max-height: 1.6em; }
+details.row:not([open]) > .body { display: none; }
+details.row[open] { border-color: #ccc; }
+/* Opened, its lines are whole, the body below. */
+details.row[open] :is(.name, .line2) { white-space: normal; }
+details.row[open] .line2 { max-height: none; }
+details.row > .body { padding: 0 6px 6px; }
+/* The same size as the second line. */
+details.row > .body :is(p, .checks, .data, textarea, button) { font-size: .85em; }
+/* The research: a line or two per question. */
+ul.data { list-style: disc; padding-left: 1.4em; margin: .4em 0; }
+ul.data li { margin: .3em 0; }
+ul.data .answer { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #555; }
+.factory-list textarea, #factory-panel textarea { width: 100%; font: inherit; box-sizing: border-box; }
+.cost { color: #666; margin-left: .5em; }
+.tag { background: #e6d9ff; border-radius: 3px; padding: 0 .3em; font-size: .85em; }
+.checks { list-style: none; padding-left: 0; }
+.status { background: #fff6e0; border-radius: 4px; padding: 4px 8px; }
+.checks li { margin: .4em 0; }
+.checks .details { color: #555; }
+.checks .where { color: #888; }
+.error { color: #b00; }
+button.small { font-size: .8em; }
+
+/* Tasks, as fix-factory's jobs: a line each, its outcome under it; opened,
+   its conversation. */
+.jobs { display: flex; flex-direction: column; gap: 2px; font-size: .85em; margin: 6px 0; }
+details.job > summary, .jobs details.fold > summary { cursor: pointer; }
+.jobs details.fold > summary { color: #555; }
+.jobs details.fold > .jobs { margin: 2px 0 0 12px; }
+details.job > summary::marker { color: #999; }
+.res::before { margin-right: 3px; }
+.res.run::before { content: "◔"; color: #4a7bd0; }
+.res.ok::before { content: "✓"; color: #3a8a3a; font-weight: 700; }
+.res.bad::before { content: "✕"; color: #b00; }
+.res.bad { color: #b00; }
+.jobs .sub { color: #777; }
+.jobs a.cost { color: inherit; text-decoration: underline dotted; }
+.jobs .outcome { display: block; padding-left: 14px; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.job[open] .outcome { white-space: normal; }
+
+#factory-panel { border: 1px solid #ddd; border-radius: 4px; padding: .5em .8em; margin: 1em 0; }
+#factory-panel:empty { display: none; }
+.factory-head { display: flex; justify-content: space-between; gap: 1em; align-items: center; }
+.findings q { background: #fff3b0; }
+
+/* A task's conversation, as fix-factory's. */
+.activity { background: #f4f4f2; border-radius: 6px; padding: 6px 8px; margin: 4px 0 6px; font-weight: normal; color: #0b0b0b; }
+.activity .sub, .report .sub { color: #7a7974; font-size: 12px; }
+.convo { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.turn { overflow-wrap: anywhere; font-size: 13px; padding: 5px 9px; border-radius: 10px; max-width: 85%; }
+.turn.agent { align-self: flex-start; background: #fcfcfb; border: 1px solid #e2e1dc; }
+.turn.user { align-self: flex-end; background: #e6eefa; }
+.turn.prompt { max-height: 4.2em; overflow: hidden; font-size: 12px; color: #52514e; cursor: pointer; }
+.turn.prompt.open { max-height: none; }
+.turn.report { max-width: none; align-self: stretch; }
+.turn.bad { border-color: #d03b3b; }
+.md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md pre { margin: 0 0 6px; }
+.md ul, .md ol { padding-left: 20px; }
+.md code { font: 12px ui-monospace, monospace; background: #ebeae6; padding: 0 3px; border-radius: 3px; }
+.md pre { font: 12px ui-monospace, monospace; background: #ebeae6; padding: 6px; border-radius: 6px; overflow-x: auto; white-space: pre; }
+.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.calls { display: flex; flex-direction: column; font-size: 12px; padding-left: 4px; }
+.calls details.more > summary { cursor: pointer; color: #52514e; }
+.call { color: #52514e; }
+.call > summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call.subagent { padding-left: 14px; color: #7a7974; }
+.call.bad > summary b { color: #d03b3b; }
+.call pre { margin: 2px 0 4px 14px; font: 11px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; max-height: 20em; overflow: auto; background: #fcfcfb; border-radius: 4px; padding: 4px 6px; }
+.call pre.out { color: #52514e; }
+.report p, .report ol, .report ul { margin: 0 0 6px; }
+.report ol, .report ul { padding-left: 20px; }
+
+/* Pages of files and jobs */
+body.factory-page { font: 14px/1.4 system-ui, sans-serif; max-width: 60em; margin: 1em auto; padding: 0 1em; }
+.idea-text, .idea-links { white-space: pre-line; }

@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "description": "One to three plain sentences for Florian: what you did, or what you need from Florian."
+    },
+    "questions": {
+      "type": "array",
+      "description": "The questions that need data before the structure can be final. Empty once structure.md is written and needs no more data.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The question in at most 6 words, enough to know what it is about."
+          },
+          "question": {
+            "type": "string",
+            "description": "The question in full, with the details a research agent needs to answer it on its own."
+          },
+          "why": {
+            "type": "string",
+            "description": "What the answer will help decide about the post."
+          },
+          "sources": {
+            "type": "string",
+            "description": "Where to look: bugs, repositories, commands, URLs."
+          },
+          "tr": {
+            "type": "boolean",
+            "description": "Whether answering it needs reading the tr machine (fix-factory state, agent transcripts)."
+          }
+        },
+        "required": [
+          "title",
+          "question",
+          "why",
+          "sources",
+          "tr"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "structure": {
+      "type": "string",
+      "description": "The whole content of structure.md, in Markdown, which the factory writes; empty when returning questions instead."
+    }
+  },
+  "required": [
+    "answer",
+    "questions",
+    "structure"
+  ],
+  "additionalProperties": false
+}
