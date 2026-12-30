@@ -28,6 +28,7 @@ export default {
     { url: 'Mozilla', title: 'Mozilla', desc: '<p>Posts related to Mozilla activities</p>' },
     { url: 'Voitures-anciennes', title: 'Voitures anciennes', desc: '' },
     { url: 'Voitures-anciennes/Ami-6', title: 'Ami 6', desc: '' },
+    { url: 'Voitures-anciennes/BX', title: 'BX', desc: '' },
     { url: 'Divers', title: 'Divers', desc: '' },
     { url: 'LR2T', title: 'LR2T', desc: '<p>Les remarques de Tintin</p>', unlisted: true },
     { url: 'Images', title: 'Images', desc: '', unlisted: true },
