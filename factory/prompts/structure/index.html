@@ -1,0 +1,13 @@
+<p>The research is done. Its files:</p>
+<p>Read them, then return in your report's <code>structure</code> the post's structure, for Florian to review in a minute: the order in which the post says things, not a summary of the facts. In this form:</p>
+<pre class="code"><code class="hljs language-plaintext"># &lt;title&gt;
+Point: &lt;what a reader should take away, in one sentence&gt;
+
+1. Intro: &lt;what the opening says to make the reader care, in one line&gt;
+2. &lt;section heading&gt;: &lt;what this section establishes, in one line&gt; (data/01)
+   - &lt;subsection, if it needs some&gt;: &lt;its role, in one line&gt; (data/02)
+3. …
+N. End: &lt;what the post concludes with, in one line&gt;
+</code></pre>
+<p>One line per section, in the order the post goes: 2 or 3 sections between the intro and the end, sometimes 4. A section can have subsections when it needs them. A section's line says its role in the argument, not its details: the details are in the data files, and the draft will take them from there.</p>
+<p>Follow the scope (/scope.md) and CLAUDE.md's style rules. If something essential is still missing, return the questions that need answering and an empty <code>structure</code>; otherwise return no questions. The factory writes <code>structure</code> to /structure.md: don't write any file.</p>

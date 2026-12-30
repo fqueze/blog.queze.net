@@ -36,7 +36,61 @@
   <div id="content">
 
 
-    <div id="p135" class="post odd first" lang="en" xml:lang="en">
+    <div id="p137" class="post odd first" lang="en" xml:lang="en">
+    <p class="day-date">Tuesday, November  3 2015</p>
+
+    <h2 class="post-title"><a
+    href="/post/2015/11/02/What-about-search-hijacking">What about search hijacking?</a></h2>
+
+    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
+    on Tuesday, November  3 2015, 12:00
+    - <a href="/category/Mozilla">Mozilla</a>
+    </p>
+
+    
+
+    <div class="post-content"><p>Some people may have noticed that lately my work has been concentrated on bugs with 'hijacking' in the status whiteboard, but we never really took the time to explain what the goals of this work are, or aren't.</p>
+<p>What we call "search hijacking" is when a user's default search engine is changed without the user's intent, typically while the user is installing some other software on his system. Search hijacking is a very common phenomenon, and is causing a severely degraded user experience for the affected users; sometimes leading users to switch to another browser to stop searching with a search engine they never wanted and don't know how to change.</p>
+<p>When the search service (the back-end code handling search engines) was initially created <a title="Bug 317107 - New search service" href="https://bugzilla.mozilla.org/show_bug.cgi?id=317107">about a decade ago</a>, search hijacking wasn't a thing. Things were designed for maximum user customizability. Unfortunately, these days the ease of customization combined with the monetary incentives offered has made search a hijacking target.</p>
+<p>The current situation is untenable for Firefox users, so we had to do something. Deciding what to do wasn't obvious, because the difference between the user customizing something and unwanted software writing things to disk isn't always as clear as we would like it to be.</p>
+<p>Whatever we do, hijackers will be able to change their code to workaround our changes. In some way, this is an arms race. We can make changes every 6 weeks if needed. We have reasons to believe that it takes most hijackers several months to update their hacks and deploy them, as they need to be bundled with other software for downloads. Our first approach to the problem, especially while our resources to tackle this were very limited, was to do tiny changes every once in a while to breaks some hijacks and help our users for a few months. We didn't want to do pointless changes, but we could find a few things that didn't feel right in our code, and fixed them.</p>
+<p>For example, we had some evidence that a significant number of users had modified yahoo.xml files in their application folder. Being able to hijack the default engine by just changing an URL in a plain XML file on the disk was just ridiculous, especially when almost every other non-binary file used by the browser is packed inside the omni.ja file. We fixed this in <a title="Bug 1162569 - default engine files should be in the omni.ja file" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1162569">bug 1162569</a> for Firefox 40. Similarly, it was possible to change the default engine by dropping in the user's profile a file redefining the same engine. There is no way to end up in this situation 'naturally', because we refuse to install duplicate engines. The logical fix was to ensure that engines in the profile can't override built-in engines. We fixed this in <a title="Bug 1109354 - prefer Firefox default engines over profile-installed plugins with the same name" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1109354">bug 1109354</a>, also for Firefox 40. This was also a good opportunity to add lots of tests about how engines are loaded.</p>
+<p>Something seriously limiting our ability to correctly attack the problem was the lack of good data. We found the evidence of modified yahoo.xml files in the wild almost by accident, while looking at incoherent default engine data we received in FHR. In parallel to the fixes mentioned above, we also introduced a better data collection mechanism, with the <a title="Bug 1164159 - Send information about the default search engines through Telemetry" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1164159">addition of a telemetry probe</a> recording details about how the current default engine has been loaded.</p>
+<p>I haven't been able to look at release-user data collected through this new telemetry probe yet (I intend to do so soon!), but a quick analysis of the early data we got from nightly and aurora users revealed that a non-trivial amount of users had no engine at all, resulting in search features being completely broken for them. This situation can happen if the hijackers removed all the other 'competing' engines to ensure they are the only one, and then got removed themselves, eg. due to one of our previous fixes. We addressed this problem in <a title="Bug 438599 - the currentEngine attribute of nsIBrowserSearchService should never be null" href="https://bugzilla.mozilla.org/show_bug.cgi?id=438599">bug 438599</a> for Firefox 43, by unhiding automatically the original default engine when no visible engine is left.</p>
+<p>A major change that is coming soon to Firefox is required <a href="https://wiki.mozilla.org/Add-ons/Extension_Signing">add-on signing</a>. This is a game changer for hijacking, because now anything that lets malware with disk access insert unsigned-code that changes Firefox's behavior is explicitly a bug. This means we are now in a position to close lots of doors that were wide open, to ensure the control is in the hands of our users, not hijackers. There are 2 supported ways to install new engines: either the user does it through the Firefox UI (eg. using OpenSearch discovery on a website), or it's done by a signed add-on. Any other way left to install a search engine and set it as the default is something we need to look into.</p>
+<p>In order to better enforce this, we need to be reasonably confident that the data from the user's profile has actually been written due to intentional user actions. The next step of our hijacking remediation work is to cleanup the way search-related data is stored in user profiles. We used to store 2 JSON files (one cache file dismissed after each update, and one file with metadata), in addition to a plain xml file for each user-installed engine. This made it easy to mess either with the xml files (just dropping in the folder an xml file in the open search format was enough to install an engine) or with the metadata. In <a title="Bug 1203167 - Store user-installed search plugins in a JSON file and stop loading [profile]/searchplugins/*.xml" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1203167">bug 1203167</a> (just landed on nightly), I'm changing the profile storage so that everything is in a single file. The data is stored in a JSON format, but the file is written to disk using OS.File's compression feature, which in addition to reducing the file size on disk will also make the file resistant to dumb search &amp; replace attacks. The important data stored in the file (eg. the name of the user-selected default engine) is protected from tampering using verification hashes. While these hashes are by no way meant to be cryptographically secure, they should be unique to each profile, and so make tampering harder. Changing the storage format was also an opportunity to save slightly more data about how users installed engines. For example, if an engine was installed from OpenSearch discovery, we will remember the hostname of the website from which it was downloaded.</p>
+<p>We are not done. We have a few more doors to close. We also don't expect to ever be completely resistant to hijacking, as an attacker with local admin access can do whatever. We mostly aim to make hijacking hard enough that it will require some (minimal) engineering skills to do it. Dropping a file on disk or doing a search &amp; replace on the default engine's URL shouldn't be enough. It should require running local code. We can’t protect users from all their mistakes, but we can draw a line between malware-behavior and user-customization that's clear enough for antivirus vendors to enforce it for their users.</p>
+<p>We are still working on preventative measures. But a few releases from now, we can expect to start offering curative measures. With Firefox 45 we'll start recording information about engines origin. At some point (currently targeting Firefox 46), we could offer users who have non-default engines of unknown origin an opportunity to check their search settings and revert to the original default if they don't remember changing their default engine themselves. UX is currently thinking this through.</p></div>
+
+    
+      <p class="post-info-co">
+      <a href="/post/2015/11/02/What-about-search-hijacking#comments" class="comment_count">3 comments</a>
+      </p>
+    
+    </div>
+
+    <div id="p136" class="post  " lang="fr" xml:lang="fr">
+    <p class="day-date">Saturday, October 17 2015</p>
+
+    <h2 class="post-title"><a
+    href="/post/2015/10/17/The-World-s-Biggest-Eye-Contact-Experiment-Lille">The World&#39;s Biggest Eye Contact Experiment - Lille</a></h2>
+
+    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
+    on Saturday, October 17 2015, 13:21
+    
+    </p>
+
+    
+
+    <div class="post-content"><p>Hier soir j'ai passé la soirée à l'<a href="https://www.facebook.com/events/1828196594073461/">édition de Lille</a> du <a href="http://www.eyecontactexperiment.com/">World's Biggest Eye Contact Experiment.</a></p>
+<p>Malgré la pluie, je suis resté toute la soirée. De 17h30 à plus de 20h30. J'ai eu de très nombreux contacts visuels avec de nombreux-ses inconnu-e-s. Je n'ai pas vu le temps passer, et ai rarement attendu plus de 2 ou 3 minutes entre 2 personnes s'asseyant en face de moi. Les gens sont incroyablement beaux quand on prend le temps de les regarder.<br />Chaque contact visuel a été différent. Chaque regard exprime quelque chose d'unique. Ce qui passe dans un regard est souvent difficile à exprimer avec des mots. Parfois le contact est très intense sans qu'il y ait de mots échangés entre nous sauf "bonjour" et "merci". Parfois il se termine par une petite discussion. Quelques exemples ont été plus marquants que d'autres.<br />En voici un :<br />Je m'installe en face de J., qui demande aussitôt à toucher mes genoux ; elle dit qu'elle est plus à l'aise avec un contact tactile en plus du contact visuel. J'accepte, puis change d'avis et décide de lui prendre les mains au lieu de la laisser les poser sur mes genoux. Nous nous regardons. Elle semble apprécier, même si quelque chose semble la perturber un peu. Elle me dit :<br />- ton regard est bizarre. Il y a quelque chose d'inhabituel.<br />- ah ?<br />- oui, j'arrive pas à trouver quoi.<br />- si tu trouves tu me diras.<br />Le silence revient. Nous restons perdus dans le regard l'un de l'autre. Soudain son visage s'illumine : elle a trouvé. Elle dit "Ton regard est doux." et quelques secondes plus tard, elle ajoute "il est vrai." Notre échange visuel se termine bientôt lorsqu'elle dit "Je peux avoir un câlin ?". On se lève. On s'enlace. C'est le câlin le plus tendre que j'ai reçu (et donné ?) depuis très longtemps.</p>
+<p>Merci à J., qui se reconnaîtra ou pas.</p>
+<p>Merci à tous les autres, nombreux. Merci aux organisateurs.</p></div>
+
+    
+    </div>
+
+    <div id="p135" class="post odd " lang="en" xml:lang="en">
     <p class="day-date">Tuesday, March  3 2015</p>
 
     <h2 class="post-title"><a
@@ -80,10 +134,6 @@
 <a title="What's new in Firefox? - FOSDEM2015 slides" href="https://people.mozilla.org/~fqueze2/slides/fosdem2015/"><img alt="What's new in Firefox? What happened in 2014? What's the plan for 2015? FOSDEM 2015, by Florian Quèze" src="/public/fosdem2015-cover-slide.png" /></a></p></div>
 
     
-      <p class="post-info-co">
-      <a href="/post/2015/02/11/FOSDEM-2015-slides-What-s-new-in-Firefox#comments" class="comment_count">no comment</a>
-      </p>
-    
     </div>
 
     <div id="p133" class="post odd " lang="en" xml:lang="en">
@@ -123,10 +173,6 @@ to the <a href="https://wiki.mozilla.org/Community:SummerOfCode15">formal Ideas 
 <p>Note for students: the student application period starts on March 16th, but the sooner you start discussing project ideas with potential mentors, the better.<br /><br />Please feel free to discuss with me any question you may have related to Mozilla's participation in Summer of Code. Generic Summer of Code questions are likely already answered in the <a title=" Google Summer of Code 2015 Frequently Asked Questions " href="https://www.google-melange.com/gsoc/document/show/gsoc_program/google/gsoc2015/help_page">FAQ</a>.</p>
 </div></div>
 
-    
-      <p class="post-info-co">
-      <a href="/post/2015/01/22/Project-ideas-wanted-for-Summer-of-Code-2015#comments" class="comment_count">no comment</a>
-      </p>
     
     </div>
 
@@ -200,10 +246,6 @@ anybody can make it better</strong> for his/her own use, and by doing so making
 it awesome <strong>for millions of other people</strong> now but also in the future. Like
 I did, ten years ago.</p></div>
 
-    
-      <p class="post-info-co">
-      <a href="/post/2014/07/27/Firefox-is-awesome#comments" class="comment_count">no comment</a>
-      </p>
     
     </div>
 
@@ -380,10 +422,6 @@ Unfortunately, two dependencies were missing on that list (I've now fixed the pa
 </td></tr></tbody></table></div>
 
     
-      <p class="post-info-co">
-      <a href="/post/2014/05/20/Summer-of-Code-2014-projects#comments" class="comment_count">no comment</a>
-      </p>
-    
     </div>
 
     <div id="p129" class="post odd " lang="en" xml:lang="en">
@@ -491,10 +529,6 @@ the most important thing a mentor needs to do, and if it's done
 correctly the rest of the mentoring is easy and pleasurable.</span></div></div>
 
     
-      <p class="post-info-co">
-      <a href="/post/2014/04/22/Thoughts-about-mentoring-Summer-of-Code-students#comments" class="comment_count">no comment</a>
-      </p>
-    
     </div>
 
     <div id="p128" class="post  " lang="en" xml:lang="en">
@@ -514,74 +548,6 @@ correctly the rest of the mentoring is easy and pleasurable.</span></div></div>
 <p>If you intend to apply to Google Summer of Code this year and haven't submitted your application yet, don't wait: <a href="https://www.google-melange.com/gsoc/homepage/google/gsoc2014">apply now</a>!</p></div>
 
     
-      <p class="post-info-co">
-      <a href="/post/2014/03/20/Summer-of-Code-Student-application-deadline-approaching#comments" class="comment_count">no comment</a>
-      </p>
-    
-    </div>
-
-    <div id="p127" class="post odd " lang="en" xml:lang="en">
-    <p class="day-date">Friday, February 28 2014</p>
-
-    <h2 class="post-title"><a
-    href="/post/2014/02/28/Google-Summer-of-Code-Student-who-went-on-to-become-a-Mentor/Org-Admin">Google Summer of Code Student who went on to become a Mentor/Org Admin</a></h2>
-
-    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
-    on Friday, February 28 2014, 14:28
-    - <a href="/category/Mozilla">Mozilla</a>
-    </p>
-
-    
-
-    <div class="post-content"><p>Since 2006, I've probably tried every possible role as a Google Summer of Code participant: accepted student, rejected student, submitter of a rejected organization application, mentor of successful students, mentor of a failing student, co-administrator, and now administrator. Here's my story:</p>
-<ul><li>In 2006, I had the pleasure of being selected to participate as a student for the Mozilla organization. The <a title="Bug 339102 - SoC Tracking - Enhanced Page Info window" href="https://bugzilla.mozilla.org/show_bug.cgi?id=339102">work I did on the Page Info dialog</a> eventually shipped as part of Firefox 3.0.</li>
-<li>In 2007 I applied as a student again, to a different organization, but unfortunately wasn't selected. However, I received an email from someone from the organization who told me the application was good and they would have liked to take me as a student if they had received more slots. He offered to mentor me if I decided to move forward with the project anyway, which I did! I completed the project and in October 2007, Instantbird 0.1 was released. <a href="http://instantbird.com/">Instantbird</a> is a cross platform, easy to use, instant messaging client based on Mozilla technologies.</li>
-<li>In 2007, I was selected by Mozilla for an internship in the Firefox team, and spent the end of the year in their headquarters in Mountain View, California. I think this was in large part because people were happy about the work I did in 2006 as a Summer of Code student.</li>
-<li>In 2008, 2009 and 2010, I focused on Instantbird, which had a growing community of volunteers improving it every day. I sent Summer of Code organization applications on behalf of the Instantbird community, but they weren't accepted. When I asked for feedback, I was told that we should try to work with Mozilla.</li>
-<li>And this is what we did in 2011! <a title="Gervase Markham" href="http://blog.gerv.net/">Gerv</a> agreed to let us add Instantbird project ideas to the Mozilla idea list. In 2011 I mentored a student, who completed successfully his work on implementing XMPP in JavaScript for Instantbird. In October I attended the mentor summit in Mountain View.</li>
-<li>In 2012, I mentored another student, who did some excellent work on improving the user experience for new users during the first run of Instantbird.</li>
-<li>In 2013, Gerv, who had been handling Summer of Code for Mozilla since the beginning in 2005, asked me if I would be interested in eventually replacing him as an Administrator. After some discussion, I accepted the offer, and we agreed to have a transition period. In 2013, I was backup administrator. I also mentored for the third year in a row. Unfortunately I had to fail my student. This was frustrating, but also a learning experience.</li>
-<li>In 2014, I submitted the Summer of Code organization application on behalf of Mozilla, <a href="http://www.google-melange.com/gsoc/org2/google/gsoc2014/mozilla">it was accepted</a> and we are looking forward to another great summer of code!</li>
-<li>On a more personal note, after being a Mozilla volunteer for years (since 2004), working on the Thunderbird team (from 2011 to 2012), and then on WebRTC apps (since October 2012), I'm starting in March 2014 as a full time engineer in the Firefox team. Which is the team for which I was a Summer of Code student, 8 years ago.</li>
-</ul></div>
-
-    
-      <p class="post-info-co">
-      <a href="/post/2014/02/28/Google-Summer-of-Code-Student-who-went-on-to-become-a-Mentor/Org-Admin#comments" class="comment_count">no comment</a>
-      </p>
-    
-    </div>
-
-    <div id="p126" class="post  " lang="en" xml:lang="en">
-    <p class="day-date">Thursday, February 27 2014</p>
-
-    <h2 class="post-title"><a
-    href="/post/2014/02/27/What-I-remember-of-flying-British-Airways%E2%80%A6">What I remember of flying British Airways…</a></h2>
-
-    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
-    on Thursday, February 27 2014, 18:37
-    - <a href="/category/Divers">Divers</a>
-    </p>
-
-    
-
-    <div class="post-content"><p>I'll remember British Airways as a an airline where the service is as poor as the ticket is expensive. Here is how my journey from San Francisco to France happened on February 14, 15 AND 16.</p>
-<h2>BA286</h2>
-<p>It started going awry at the end of the BA286 flight (which by the way was late: departed at 20:38 instead of 19:45 from SFO). When the aircraft started its descent to London Heathrow, cold water started dripping from the ceiling of the cabin, onto my shoulder and the armrest of my seat (45G). I pressed the button to call a flying attendant. Nobody came. When leaving the aircraft, I casually mentioned the problem to a flying attendant who was standing by so that this could get fixed and avoid a shower for the new passenger. His reply was "oh, it's normal, it's condensation, it happens sometimes. There's nothing we can do about it. It's just that you are our unlucky passenger today."<br />Well, maybe there's nothing British Airways can do about it, but when I had the exact same incident a few years ago on an Air France flight, the hostess rushed to stop the rain by absorbing all the water that was on the ceiling with a pile of paper towels, and apologized for the inconvenience.<br />This small incident was actually just the start of a continued shower of disappointments during this journey.</p>
-<h2>Heathrow</h2>
-<p>Heathrow was not my final destination, but just a (dis)connection. A long connection (2+ hours) which became a very long connection, because the BA322 flight to Paris was delayed. Originally scheduled to depart at 17:50 from gate B33 (or at least I think that's the gate the person at the passport check told me), it was announced as "gate opens at 19:59"!<br />It was quite obvious I would miss my train connection in CDG (21:06) and have to change my ticket. I estimated the new arrival time in Paris: given that the flight was now expected to depart around 20:30, there was no way it could reach Paris before 22:07, the time of the last train toward Lille. Taking the BA322 flight meant being stuck in CDG for the night.<br />After noticing this, I researched the other possible options, and reached out to the British Airways staff to request their assistance.<br />Another possible option was taking the BA336 flight for Paris Orly (it was late too, and wasn't closed yet. It would have taken me to Paris at a time when finding a train connection from Paris would have still been possible). The staff told me that flight was already full and there was no way to get a seat there. Maybe that's true, but I have doubts, given that I heard numerous calls more than half an hour after that indicating that the gate would close soon and passengers should proceed immediately.<br />The last possible option was to take the metro to London St. Pancras, and take a Eurostar to Lille. That was actually the safest and fastest possible option, but the BA staff was very reluctant, saying that BA would probably not pay for that ticket, and that getting back my checked in suitcase would be quite a hassle.<br />They advised that I stick with the BA322 flight, however late it would be, and figure out something in Paris with the BA staff there, although BA would possibly not pay the hotel because the contract was to transport me to Paris, and the train wasn't part of the contract, blah blah blah. They said that I should keep receipts of any incurred cost and file a complaint to British Airways, because even though they had no obligation to pay for the hotel, they do study cases on a case by case basis, and may decide to do something.<br />They gave me a £5 voucher for a refreshment and instructed me to return to the main gate.<br />With that voucher I got a small (but £4.70, because, you know, everything is super expensive in airports…) tuna sandwich that kept me from starving, but not from being hungry.</p>
-<h2>BA322</h2>
-<p>The flight finally departed at 21:21 (according to FlightAware), and landed at 23:04. It seems the flight was shorter than usual (maybe the captain was trying to catchup a little bit on the schedule?), and it seemed to take the crew by surprise when they hear that we were starting our descent to Paris and people should return to their seats. Only about two third of the passengers had been offered snacks and hot drinks. It was too late for the others. I was hoping to get some food and a coffee during the flight to stay awake and be ready to affront the inevitable complications in Roissy; no luck… All I got was a coke.</p>
-<h2>Roissy</h2>
-<p>Of course, at the Roissy airport, the British Airways staff did a really good job of being invisible and impossible to find. The only person I could talk to was the lady at the baggage claim desk, who was as nice as she was unable to do anything useful for me. The best she could do was call some British Airways people, who said they wouldn't deal with the passengers in Paris, and that anyway, the delay was not their fault, but only due to the bad weather. No, it was not! Most flights in Heathrow were delayed, yes, but not by more than 3 hours. (I actually have a photo showing that at 19:42, all the flights with original departure times before 18:30 but BA322 had their gate already open, or had already departed.)<br />The person at the baggage claim desk told me to follow the signage to the information desk where they could help me find an hotel. I did. And finally found a closed desk, with nobody around. At midnight, Roissy is deserted, and the remaining people are mostly homeless people. The only man I could find near the information desk was busy collecting and storing away luggage trolleys. He indicated me where I should go to find the hotel shuttle. I waited there in the cold for what seemed like half an hour, then hopped into the shuttle. I had no idea of which hotel to go to. I asked the bus driver for advice about which one would be the least expensive. He dropped me at the "Première Classe", which indeed seemed to be a cheap hotel with minimal service. The guy at the front desk scolded me for arriving at his hotel at 1am without a reservation, told me how lucky (really?!?) I was that a room was available, and urged me to at least call from the airport next time (to be honest, I don't see how I could have done that without help from the British Airways staff, especially at a time when the airport's info desk was closed). 1am, I reached my room and collapsed on the bed. The night cost me 65.47euros, that I think should have been paid by British Airways.<br />Next morning, I took a quick breakfast, a the shuttle back to the airport, and finally took a train to Lille.</p>
-<h2>Arrival</h2>
-<p>I reached home around noon. The same evening, I started not feeling very well… and I spent the next 2 days in bed with fever. I have no doubt that this was at least in large part (if not fully) caused by British Airways' incapability of taking care of passengers blocked because of delays. I had almost no food on Saturday (a small breakfast in the first flight, and a tiny sandwich in Heathrow. I had no food in the flight to Paris, despite the tickets stating there would be snacks. I was dropped in the middle of the night in a cold and deserted airport, with no connection departing from it until the next day, and with nobody taking care of setting up accommodation for the night. Is this the level of service you would expect for a ticket that was paid more than $2,000? I'm disappointed. Very disappointed.</p></div>
-
-    
-      <p class="post-info-co">
-      <a href="/post/2014/02/27/What-I-remember-of-flying-British-Airways%E2%80%A6#comments" class="comment_count">no comment</a>
-      </p>
-    
     </div>
 
 
@@ -597,7 +563,7 @@ correctly the rest of the mentoring is easy and pleasurable.</span></div></div>
 
 <div id="sidebar" tabindex="0" role="navigation" aria-label="Menu">
   <div id="blognav">
-    <div id="search"><h2><label for="q">Search</label></h2><form action="https://duckduckgo.com/" method="get"><fieldset><p><input type="hidden" name="sites" value="blog.queze.net" /><input type="text" size="10" maxlength="255" id="q" name="q" value="" /> <input type="submit" class="submit" value="ok" /></p></fieldset></form></div><div id="topnav"><ul><li class="topnav-home"><a href="/">Home</a><span> - </span></li><li class="topnav-arch"><a href="/archive">Archives</a></li></ul></div><div class="categories"><h2>Categories</h2><ul><li><a href="/category/Mozilla">Mozilla</a></li><li><a href="/category/Voitures-anciennes">Voitures anciennes</a><ul><li><a href="/category/Voitures-anciennes/Ami-6">Ami 6</a></li></ul></li><li><a href="/category/Divers">Divers</a></li></ul></div>
+    <div id="search"><h2><label for="q">Search</label></h2><form action="https://duckduckgo.com/" method="get"><fieldset><p><input type="hidden" name="sites" value="blog.queze.net" /><input type="text" size="10" maxlength="255" id="q" name="q" value="" /> <input type="submit" class="submit" value="ok" /></p></fieldset></form></div><div id="topnav"><ul><li class="topnav-home"><a href="/">Home</a><span> - </span></li><li class="topnav-arch"><a href="/archive">Archives</a></li></ul></div><div class="categories"><h2>Categories</h2><ul><li><a href="/category/Mozilla">Mozilla</a></li><li><a href="/category/Voitures-anciennes">Voitures anciennes</a><ul><li><a href="/category/Voitures-anciennes/Ami-6">Ami 6</a></li><li><a href="/category/Voitures-anciennes/BX">BX</a></li></ul></li><li><a href="/category/Divers">Divers</a></li></ul></div>
   </div> <!-- End #blognav -->
 
   <div id="blogextra">
