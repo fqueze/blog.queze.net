@@ -1,25 +1,29 @@
 // Clicking an image reduced to fit the column shows it at full size (within
 // the window); Escape or a click outside the image closes it.
-for (const img of document.querySelectorAll('.post-content img')) {
-  if (img.closest('a'))
-    continue;
-  const update = () => img.classList.toggle('zoomable', img.naturalWidth > img.clientWidth);
-  if (img.complete)
-    update();
-  else
-    img.addEventListener('load', update);
-  img.addEventListener('click', () => {
-    if (!img.classList.contains('zoomable'))
-      return;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'lightbox';
-    const full = document.createElement('img');
-    full.src = img.currentSrc || img.src;
-    full.alt = img.alt;
-    dialog.append(full);
-    dialog.addEventListener('click', e => { if (e.target == dialog) dialog.close(); });
-    dialog.addEventListener('close', () => dialog.remove());
-    document.body.append(dialog);
-    dialog.showModal();
-  });
-}
+// The listeners are on the document, and the size is checked when it's used:
+// the dev server's live reload replaces the page's elements and attributes.
+const zoomable = target => {
+  const img = target.closest?.('.post-content img');
+  return img && !img.closest('a') && img.naturalWidth > img.clientWidth ? img : null;
+};
+
+document.addEventListener('mouseover', e => {
+  if (e.target.matches?.('.post-content img'))
+    e.target.classList.toggle('zoomable', !!zoomable(e.target));
+});
+
+document.addEventListener('click', e => {
+  const img = zoomable(e.target);
+  if (!img)
+    return;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lightbox';
+  const full = document.createElement('img');
+  full.src = img.currentSrc || img.src;
+  full.alt = img.alt;
+  dialog.append(full);
+  dialog.addEventListener('click', e => { if (e.target == dialog) dialog.close(); });
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+});
