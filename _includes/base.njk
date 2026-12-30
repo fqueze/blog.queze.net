@@ -12,12 +12,25 @@
   <link rel="stylesheet" type="text/css" href="/themes/default/print.css" media="print" />
   <link rel="stylesheet" href="/public/blowup-css/default.css" type="text/css" />
   <link rel="stylesheet" href="/public/blog.css" type="text/css" />
+{%- if site.isDev %}
+  <style>
+    #top h1 .drafts-link {
+      background: #ffc107;
+      color: #000;
+      font-size: 0.5em;
+      font-weight: bold;
+      border-radius: 4px;
+      padding: 0 4px;
+      vertical-align: middle;
+    }
+  </style>
+{%- endif %}
 </head>
 
 <body class="{% block bodyClass %}{% endblock %}">
 <div id="page">
 <div id="top">
-  <h1><span><a href="/">{{ site.name }}</a></span></h1>
+  <h1><span><a href="/">{{ site.name }}</a></span>{% if site.isDev %} <a class="drafts-link" href="/draft/">Drafts</a>{% endif %}</h1>
 </div>
 
 <p id="prelude"><a href="#main">To content</a> |

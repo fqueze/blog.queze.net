@@ -17,7 +17,7 @@ export default {
   updatedTimezone: 'Europe/Berlin',
   dateFormat: '%A, %B %e %Y',
   timeFormat: '%H:%M',
-  // `npm run serve` builds the drafts too, and links to them from the sidebar.
+  // `npm run serve` builds the drafts too, and links to them from the header.
   isDev: process.env.ELEVENTY_ENV == 'dev',
   postsPerPage: 10,
   postsPerFeed: 20,
