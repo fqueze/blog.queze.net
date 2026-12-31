@@ -29,6 +29,7 @@ export default {
     { url: 'Voitures-anciennes', title: 'Voitures anciennes', desc: '' },
     { url: 'Voitures-anciennes/Ami-6', title: 'Ami 6', desc: '' },
     { url: 'Voitures-anciennes/BX', title: 'BX', desc: '' },
+    { url: 'Wattmetre', title: 'Wattmètre', desc: '' },
     { url: 'Divers', title: 'Divers', desc: '' },
     { url: 'LR2T', title: 'LR2T', desc: '<p>Les remarques de Tintin</p>', unlisted: true },
     { url: 'Images', title: 'Images', desc: '', unlisted: true },
