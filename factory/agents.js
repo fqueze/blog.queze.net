@@ -20,6 +20,8 @@ const READ_TOOLS = [
   'Bash(curl:*)', 'Bash(jq:*)', 'Bash(ls:*)', 'Bash(wc:*)', 'Bash(head:*)', 'Bash(tail:*)',
   'Bash(grep:*)', 'Bash(sort:*)', 'Bash(uniq:*)', 'Bash(cat:*)',
 ];
+// How the writer makes the images it puts in the post.
+const IMAGES = `Images: the post shows the photos and screenshots the research files place in it. Make each one yourself, in a folder of {{dir}}/ with a short name for the post (like \`bx\` or \`isw8001\`) that \`ls pict\` doesn't list yet; reference it by that path, like \`![alt](isw8001/annonce.jpg)\`. Publishing copies the folder to pict/. Make it with \`magick <source> -auto-orient -resize '1000x1000>' -quality 85 <dest>\` (keep PNG screenshots in PNG); crop it with \`-crop\` where the research says to hide something, and look at the result. Run each command alone, one \`mkdir\`, \`ls\` or \`magick\` per Bash call with full paths: \`&&\`, \`|\`, \`;\` and variables get it denied. Never leave a TODO in place of an image.`;
 const canWrite = path => [`Edit(${path})`, `Write(${path})`];
 
 const promptFile = spec =>
@@ -72,7 +74,8 @@ export function jobAgent(slug, post, spec) {
     });
     if (q.tr) tools.push('Bash(ssh tr:*)');
   } else if (spec.kind == 'write' || spec.kind == 'revise') {
-    tools.push(...canWrite(draftFile(slug)));
+    tools.push(...canWrite(draftFile(slug)), 'Bash(magick:*)', 'Bash(mkdir:*)');
+    vars.images = IMAGES.replaceAll('{{dir}}', vars.dir);
     vars.findings = list((spec.findings ?? []).map(f => `"${f.quote}": ${f.problem} Fix: ${f.fix}`)) || '(none)';
     vars.comments = quoted(spec.comments) || '(none)';
     vars.feedback = post.feedback.map(f => `On the ${f.about}: ${[f.text, f.comments?.length ? quoted(f.comments) : ''].filter(Boolean).join('\n')}`)

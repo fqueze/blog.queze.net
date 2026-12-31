@@ -13,4 +13,6 @@ What Florian told the agents that planned the post, which still holds unless the
 Context given in a comment is for you, not for the post. Research files, for facts:
 {{dataFiles}}
 
+{{images}}
+
 Only change what the review asks for. Reply about each item you didn't apply as asked.

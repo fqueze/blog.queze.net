@@ -7,7 +7,8 @@ Write the blog post draft {{draft}} for Florian's blog (this repository). Follow
 
 - The facts: only those in the research files below. Where one is missing, write `TODO: <what's missing>` rather than inventing it.
 {{dataFiles}}
+- {{images}}
 - Front matter like the other drafts and posts: `title`, `date` (now, Paris time, as 2026-12-05T22:00:00), `category` (one of `_data/site.js`'s), `tags`.
 - Look at a few recent posts in posts/ for the tone and the format.
 
-Write only {{draft}}.
+Write only {{draft}} and its images.
