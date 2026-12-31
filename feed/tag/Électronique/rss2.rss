@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?><?xml-stylesheet title="XSL formatting" type="text/xsl" href="/feed/rss2.xsl" ?>
+<rss version="2.0"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Florian Quèze - Tag - Électronique</title>
+  <link>http://blog.queze.net/</link>
+  <atom:link href="http://blog.queze.net/feed/tag/%C3%89lectronique/rss2.rss" rel="self" type="application/rss+xml"/>
+  <description>Florian Quèze's blog, talking about Mozilla, Instantbird, Summer of Code, Ami 6 cars, ...</description>
+  <language>en</language>
+  <pubDate>Fri, 01 Jan 2027 00:10:00 +0100</pubDate>
+  <copyright></copyright>
+  <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+
+  <item>
+    <title>Un logiciel moderne pour un vieux wattmètre de laboratoire</title>
+    <link>https://blog.queze.net/post/2025/12/14/Un-logiciel-moderne-pour-un-vieux-wattmetre-de-laboratoire</link>
+    <guid isPermaLink="true">https://blog.queze.net/post/2025/12/14/Un-logiciel-moderne-pour-un-vieux-wattmetre-de-laboratoire</guid>
+    <pubDate>Sun, 14 Dec 2025 22:00:00 +0100</pubDate>
+    <dc:creator>Florian Quèze</dc:creator>
+    <category>Wattmètre</category>
+    <category>Électronique</category>
+    <description>    &lt;p&gt;Le wattmètre de laboratoire ISW8001 d’IeS (Instruments et Systèmes) est un appareil ancien mais de bonne qualité, qui mesure des consommations très faibles. Son logiciel d’origine tourne sous Windows 3.x. Avec un agent, un peu de bidouillage et un peu de reverse engineering, je lui ai donné un logiciel moderne ; &lt;a href=&quot;https://combien-consomme.fr/posts/mesurer-la-consommation-avec-un-wattmetre-de-laboratoire-isw8001/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;mon billet sur combien-consomme.fr&lt;/a&gt; montre les mesures qu’on peut faire avec. Voici comment j’ai procédé.&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://blog.queze.net/pict/isw8001/face-avant.jpg&quot; alt=&quot;Le wattmètre ISW8001 affichant 39.6, avec les touches W, Var, PF, V et A sous l'afficheur, et des cordons rouge, bleu et noir branchés vers une prise Legrand&quot;&gt;&lt;/p&gt;
+&lt;h2&gt;L’ISW8001 à l’époque&lt;/h2&gt;
+&lt;p&gt;Le wattmètre se pilote par un port RS-232, en 9600 bauds, avec un contrôle de flux logiciel (Xon-Xoff) : d’après le manuel, un cordon à trois fils suffit. Le fabricant fournissait PC_WATT, un logiciel Windows 3.x écrit en Visual Basic 3, qu’on installait depuis une disquette. Le manuel en montre la fenêtre principale, qui reproduit la façade et affiche les commandes envoyées et les réponses reçues :&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://blog.queze.net/pict/isw8001/pc-watt.png&quot; alt=&quot;La fenêtre « Wattmètre Programmable ISW8000 » : 267.4 W en grands chiffres, les touches W, VA, Cos, V et A, les calibres 50V, 150V, 500V et .16A, 1.6A, 16A avec un bouton AUTO, et un cadre « Transmission serie RS232 » où chaque commande VAS? reçoit une réponse « U3 I2 W=267.xE+0 »&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Les mesures pouvaient aussi être enregistrées, jusqu’à 10000, à un intervalle allant de « Chaque mesure » à « 1 heure » :&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://blog.queze.net/pict/isw8001/pc-watt-options.png&quot; alt=&quot;La boîte de dialogue « Options de mesure » : nombre maximum d'acquisitions 10 (1-10000), intervalle de 1 sec. choisi parmi Chaque mesure à 1 heure, et format des données Fonction, Valeur, Unité, Heure, Date&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Le constructeur a été &lt;a href=&quot;https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202402302939&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;placé en liquidation judiciaire&lt;/a&gt; le 18 novembre 2024, puis radié en 2026. Son site a disparu fin mars 2025, et les pages du site refait en 2013 n’avaient déjà plus de liens de téléchargement. Le &lt;a href=&quot;https://web.archive.org/web/20081113070441if_/http://www.instruments-systemes.fr/telechargement/NOTICE/NOT-ISW8001.DOC&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;manuel&lt;/a&gt; et le &lt;a href=&quot;https://web.archive.org/web/20081113070510if_/http://www.instruments-systemes.fr/telechargement/SOFT/soft-isw8001.zip&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;logiciel&lt;/a&gt; ne se trouvent donc plus que sur archive.org, dans des captures de 2008.&lt;/p&gt;
+&lt;h2&gt;Le nouveau logiciel&lt;/h2&gt;
+&lt;p&gt;J’ai utilisé un agent pour écrire rapidement, à partir des commandes documentées dans le manuel, un serveur node.js qui interroge le wattmètre par la liaison série et enregistre les mesures. En testant avec l’appareil, il a fallu corriger quelques erreurs du manuel :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;le manuel dit que les commandes se terminent par un retour chariot « CR = Hex 13 », mais l’appareil attend 0x0D ;&lt;/li&gt;
+&lt;li&gt;l’appareil insère des caractères XON (0x11) et XOFF (0x13) au milieu des réponses, et le manuel n’en parle pas ;&lt;/li&gt;
+&lt;li&gt;dans les réponses, le facteur de puissance est noté &lt;code&gt;PF&lt;/code&gt;, pas &lt;code&gt;COS&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;J’ai publié une &lt;a href=&quot;https://github.com/fqueze/serial-power-profiling/blob/main/docs/ISW8001-PROTOCOL.md&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;documentation correcte du protocole&lt;/a&gt;, pour que quelqu’un d’autre qui écrirait un logiciel pour cet appareil puisse y arriver du premier coup.&lt;/p&gt;
+&lt;p&gt;L’interface web vient de &lt;a href=&quot;https://github.com/fqueze/shelly-plus-power-profiling/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;shelly-plus-power-profiling&lt;/a&gt;, que j’utilisais déjà pour mes prises connectées : elle affiche les mesures en temps réel et les exporte au format du &lt;a href=&quot;https://profiler.firefox.com/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Firefox Profiler&lt;/a&gt;, qui sert à les visualiser et à les partager par un simple lien. J’ai ajouté une case à cocher et des boutons radio pour changer les calibres du wattmètre directement depuis la page :&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://blog.queze.net/pict/isw8001/interface.png&quot; alt=&quot;L'interface ISW 8001 Power Profiling : case « Automatic Range Selection » décochée, calibres 500V et 1.6A sélectionnés, profil de 12h8min avec des pics réguliers, médiane 7.50 W, moyenne 13.7 W, max 97.2 W&quot;&gt;&lt;/p&gt;
+&lt;p&gt;À l’issue de ce premier développement, tout fonctionnait, sauf le passage en mode facteur de puissance depuis l’interface web : la commande &lt;code&gt;COS&lt;/code&gt; documentée par le manuel ne marchait pas, et &lt;code&gt;PF&lt;/code&gt;, inscrit sur la touche de la façade, n’était pas non plus une commande reconnue.&lt;/p&gt;
+&lt;h2&gt;La commande du facteur de puissance&lt;/h2&gt;
+&lt;p&gt;J’ai eu l’idée de chercher la commande dans le binaire du logiciel officiel. Ce logiciel se télécharge sous forme de programme d’installation, dont la plupart des fichiers, y compris l’exécutable &lt;code&gt;PC_WATT.EX_&lt;/code&gt;, sont compressés avec Microsoft COMPRESS ; c’est &lt;a href=&quot;https://github.com/kyz/libmspack&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;libmspack&lt;/a&gt; qui a permis de les décompresser. L’outil &lt;code&gt;strings&lt;/code&gt; ne trouvait pas la commande du facteur de puissance dans &lt;code&gt;PC_WATT.EXE&lt;/code&gt;. J’ai donc ouvert le binaire dans un éditeur hexadécimal et repéré les commandes connues : WATT, VAR, VOLT et AMP. Entre VAR et VOLT se trouvaient les octets &lt;code&gt;50 57 46&lt;/code&gt; : PWF.&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;000023A0  08 00 A4 1A 03 00 &lt;b&gt;56 41  52&lt;/b&gt; 00 C0 3D 57 0D 0E 1B  |......&lt;b&gt;VAR&lt;/b&gt;..=W...|
+000023B0  B2 1A F0 48 86 2A CE 00  04 38 6D 39 00 35 E6 1A  |...H.*...8m9.5..|
+000023C0  D7 48 9A 38 0A 00 C8 1A  04 00 6B 76 61 72 00 00  |.H.8......kvar..|
+000023D0  A3 2A A2 00 C5 0E 09 07  01 00 AE 00 EE 70 F6 00  |.*...........p..|
+000023E0  F0 48 FE 35 08 1B D7 48  9A 38 08 00 EE 1A 03 00  |.H.5...H.8......|
+000023F0  76 61 72 00 A3 2A A2 00  C5 0E 09 07 01 00 AE 00  |var..*..........|
+00002400  EE 70 F6 00 F0 48 EC 35  06 49 3E 1F EA 1B 9A 38  |.p...H.5.I&gt;....8|
+00002410  08 00 14 1B 03 00 &lt;b&gt;50 57  46&lt;/b&gt; 00 C0 3D 57 0D 44 1B  |......&lt;b&gt;PWF&lt;/b&gt;..=W.D.|
+00002420  22 1B F0 48 9A 38 06 00  2A 1B 00 00 00 00 A3 2A  |&quot;..H.8..*......*|
+00002430  A2 00 C5 0E 09 07 01 00  AE 00 EE 70 F6 00 06 49  |...........p...I|
+00002440  3E 1F EA 1B 9A 38 0A 00  4A 1B 04 00 &lt;b&gt;56 4F 4C 54&lt;/b&gt;  |&gt;....8..J...&lt;b&gt;VOLT&lt;/b&gt;|
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Chaque commande y est précédée de sa longueur (&lt;code&gt;03 00&lt;/code&gt; pour VAR et PWF) et suivie des mêmes octets &lt;code&gt;C0 3D 57 0D&lt;/code&gt;. L’ordre WATT, VAR, PWF, VOLT, AMP est celui des touches de la façade (W, Var, PF, V, A), mais la touche est marquée « PF » et le manuel documente une commande &lt;code&gt;COS&lt;/code&gt; : ni l’une ni l’autre ne menait à PWF.&lt;/p&gt;
+&lt;p&gt;J’ai &lt;a href=&quot;https://github.com/fqueze/serial-power-profiling/commit/98e6ab1&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;ajouté&lt;/a&gt; la commande &lt;code&gt;PWF&lt;/code&gt; au logiciel, et ça fonctionne !&lt;/p&gt;
+&lt;h2&gt;Les limites de l’appareil&lt;/h2&gt;
+&lt;p&gt;J’ai ensuite vérifié la qualité des données produites, et la fréquence d’échantillonnage maximum. Interroger l’appareil en boucle aussi vite que possible ne donne pas plus de mesures que son mode d’envoi automatique &lt;code&gt;MA1&lt;/code&gt;, qui envoie environ une mesure toutes les 470 ms, soit environ 2 Hz.&lt;/p&gt;
+&lt;p&gt;Des &lt;a href=&quot;https://combien-consomme.fr/posts/mesurer-la-consommation-avec-un-wattmetre-de-laboratoire-isw8001/#:~:text=Les%20limites%C2%A0%3A%20art%C3%A9facts%20de%20mesure&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;mesures longues&lt;/a&gt; ont montré deux défauts : une mesure trop basse exactement tous les 500 échantillons, et des pics aberrants, jusqu’à presque 180 A, à chaque changement automatique de calibre. Bloquer le calibre depuis l’interface web fait disparaître ces pics.&lt;/p&gt;
+&lt;h2&gt;Le code&lt;/h2&gt;
+&lt;p&gt;Le code est sur GitHub : &lt;a href=&quot;https://github.com/fqueze/serial-power-profiling&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;serial-power-profiling&lt;/a&gt;, et il sera possible d’y ajouter plus tard le support d’autres wattmètres prévus pour communiquer avec un ordinateur par un port série.&lt;/p&gt;
+</description>
+  </item>
+
+</channel>
+</rss>

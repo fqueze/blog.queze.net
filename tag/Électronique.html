@@ -1,0 +1,127 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="ROBOTS" content="INDEX, FOLLOW" />
+
+  <title>Tag - Électronique - Florian Quèze</title>
+  <link rel="top" href="/" title="Home" />
+  <link rel="contents" href="/archive" title="Archives" />
+  <link rel="alternate" type="application/atom+xml" title="Atom 1.0" href="/feed/tag/%C3%89lectronique/atom.xml" />
+  <link rel="meta" type="application/xbel+xml" title="Blogroll" href="/xbel" />
+
+  <link rel="stylesheet" type="text/css" href="/themes/default/style.css" media="screen" />
+  <link rel="stylesheet" type="text/css" href="/themes/default/print.css" media="print" />
+  <link rel="stylesheet" href="/public/blowup-css/default.css" type="text/css" />
+  <link rel="stylesheet" href="/public/blog.css" type="text/css" />
+</head>
+
+<body class="dc-tag">
+<div id="page">
+<div id="top">
+  <h1><span><a href="/">Florian Quèze</a></span></h1>
+</div>
+
+<p id="prelude"><a href="#main">To content</a> |
+<a href="#blognav">To menu</a> |
+<a href="#search">To search</a></p>
+
+<div id="wrapper">
+
+<div id="main">
+  <div id="content">
+
+  <div id="content-info">
+    <h2>Tag - Électronique</h2>
+
+    <p><a type="application/atom+xml" href="/feed/tag/%C3%89lectronique/atom.xml"
+    title="This tag's entries Atom feed" class="feed">Entries feed</a></p>
+  </div>
+
+    <div id="pUn-logiciel-moderne-pour-un-vieux-wattmetre-de-laboratoire" class="post odd first" lang="fr" xml:lang="fr">
+    <p class="day-date">Sunday, December 14 2025</p>
+
+    <h2 class="post-title"><a
+    href="/post/2025/12/14/Un-logiciel-moderne-pour-un-vieux-wattmetre-de-laboratoire">Un logiciel moderne pour un vieux wattmètre de laboratoire</a></h2>
+
+    <p class="post-info">By <a href="http://blog.queze.net">Florian Quèze</a>
+    on Sunday, December 14 2025, 22:00
+    - <a href="/category/Wattmetre">Wattmètre</a>
+    </p>
+
+    <ul class="post-tags">
+    <li><a href="/tag/%C3%89lectronique">Électronique</a></li>
+    </ul>
+
+    <div class="post-content"><p>Le wattmètre de laboratoire ISW8001 d’IeS (Instruments et Systèmes) est un appareil ancien mais de bonne qualité, qui mesure des consommations très faibles. Son logiciel d’origine tourne sous Windows 3.x. Avec un agent, un peu de bidouillage et un peu de reverse engineering, je lui ai donné un logiciel moderne ; <a href="https://combien-consomme.fr/posts/mesurer-la-consommation-avec-un-wattmetre-de-laboratoire-isw8001/" target="_blank" rel="noopener">mon billet sur combien-consomme.fr</a> montre les mesures qu’on peut faire avec. Voici comment j’ai procédé.</p>
+<p><img src="/pict/isw8001/face-avant.jpg" alt="Le wattmètre ISW8001 affichant 39.6, avec les touches W, Var, PF, V et A sous l'afficheur, et des cordons rouge, bleu et noir branchés vers une prise Legrand"></p>
+<h2>L’ISW8001 à l’époque</h2>
+<p>Le wattmètre se pilote par un port RS-232, en 9600 bauds, avec un contrôle de flux logiciel (Xon-Xoff) : d’après le manuel, un cordon à trois fils suffit. Le fabricant fournissait PC_WATT, un logiciel Windows 3.x écrit en Visual Basic 3, qu’on installait depuis une disquette. Le manuel en montre la fenêtre principale, qui reproduit la façade et affiche les commandes envoyées et les réponses reçues :</p>
+<p><img src="/pict/isw8001/pc-watt.png" alt="La fenêtre « Wattmètre Programmable ISW8000 » : 267.4 W en grands chiffres, les touches W, VA, Cos, V et A, les calibres 50V, 150V, 500V et .16A, 1.6A, 16A avec un bouton AUTO, et un cadre « Transmission serie RS232 » où chaque commande VAS? reçoit une réponse « U3 I2 W=267.xE+0 »"></p>
+<p>Les mesures pouvaient aussi être enregistrées, jusqu’à 10000, à un intervalle allant de « Chaque mesure » à « 1 heure » :</p>
+<p><img src="/pict/isw8001/pc-watt-options.png" alt="La boîte de dialogue « Options de mesure » : nombre maximum d'acquisitions 10 (1-10000), intervalle de 1 sec. choisi parmi Chaque mesure à 1 heure, et format des données Fonction, Valeur, Unité, Heure, Date"></p>
+<p>Le constructeur a été <a href="https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202402302939" target="_blank" rel="noopener">placé en liquidation judiciaire</a> le 18 novembre 2024, puis radié en 2026. Son site a disparu fin mars 2025, et les pages du site refait en 2013 n’avaient déjà plus de liens de téléchargement. Le <a href="https://web.archive.org/web/20081113070441if_/http://www.instruments-systemes.fr/telechargement/NOTICE/NOT-ISW8001.DOC" target="_blank" rel="noopener">manuel</a> et le <a href="https://web.archive.org/web/20081113070510if_/http://www.instruments-systemes.fr/telechargement/SOFT/soft-isw8001.zip" target="_blank" rel="noopener">logiciel</a> ne se trouvent donc plus que sur archive.org, dans des captures de 2008.</p>
+<h2>Le nouveau logiciel</h2>
+<p>J’ai utilisé un agent pour écrire rapidement, à partir des commandes documentées dans le manuel, un serveur node.js qui interroge le wattmètre par la liaison série et enregistre les mesures. En testant avec l’appareil, il a fallu corriger quelques erreurs du manuel :</p>
+<ul>
+<li>le manuel dit que les commandes se terminent par un retour chariot « CR = Hex 13 », mais l’appareil attend 0x0D ;</li>
+<li>l’appareil insère des caractères XON (0x11) et XOFF (0x13) au milieu des réponses, et le manuel n’en parle pas ;</li>
+<li>dans les réponses, le facteur de puissance est noté <code>PF</code>, pas <code>COS</code>.</li>
+</ul>
+<p>J’ai publié une <a href="https://github.com/fqueze/serial-power-profiling/blob/main/docs/ISW8001-PROTOCOL.md" target="_blank" rel="noopener">documentation correcte du protocole</a>, pour que quelqu’un d’autre qui écrirait un logiciel pour cet appareil puisse y arriver du premier coup.</p>
+<p>L’interface web vient de <a href="https://github.com/fqueze/shelly-plus-power-profiling/" target="_blank" rel="noopener">shelly-plus-power-profiling</a>, que j’utilisais déjà pour mes prises connectées : elle affiche les mesures en temps réel et les exporte au format du <a href="https://profiler.firefox.com/" target="_blank" rel="noopener">Firefox Profiler</a>, qui sert à les visualiser et à les partager par un simple lien. J’ai ajouté une case à cocher et des boutons radio pour changer les calibres du wattmètre directement depuis la page :</p>
+<p><img src="/pict/isw8001/interface.png" alt="L'interface ISW 8001 Power Profiling : case « Automatic Range Selection » décochée, calibres 500V et 1.6A sélectionnés, profil de 12h8min avec des pics réguliers, médiane 7.50 W, moyenne 13.7 W, max 97.2 W"></p>
+<p>À l’issue de ce premier développement, tout fonctionnait, sauf le passage en mode facteur de puissance depuis l’interface web : la commande <code>COS</code> documentée par le manuel ne marchait pas, et <code>PF</code>, inscrit sur la touche de la façade, n’était pas non plus une commande reconnue.</p>
+<h2>La commande du facteur de puissance</h2>
+<p>J’ai eu l’idée de chercher la commande dans le binaire du logiciel officiel. Ce logiciel se télécharge sous forme de programme d’installation, dont la plupart des fichiers, y compris l’exécutable <code>PC_WATT.EX_</code>, sont compressés avec Microsoft COMPRESS ; c’est <a href="https://github.com/kyz/libmspack" target="_blank" rel="noopener">libmspack</a> qui a permis de les décompresser. L’outil <code>strings</code> ne trouvait pas la commande du facteur de puissance dans <code>PC_WATT.EXE</code>. J’ai donc ouvert le binaire dans un éditeur hexadécimal et repéré les commandes connues : WATT, VAR, VOLT et AMP. Entre VAR et VOLT se trouvaient les octets <code>50 57 46</code> : PWF.</p>
+<pre><code>000023A0  08 00 A4 1A 03 00 <b>56 41  52</b> 00 C0 3D 57 0D 0E 1B  |......<b>VAR</b>..=W...|
+000023B0  B2 1A F0 48 86 2A CE 00  04 38 6D 39 00 35 E6 1A  |...H.*...8m9.5..|
+000023C0  D7 48 9A 38 0A 00 C8 1A  04 00 6B 76 61 72 00 00  |.H.8......kvar..|
+000023D0  A3 2A A2 00 C5 0E 09 07  01 00 AE 00 EE 70 F6 00  |.*...........p..|
+000023E0  F0 48 FE 35 08 1B D7 48  9A 38 08 00 EE 1A 03 00  |.H.5...H.8......|
+000023F0  76 61 72 00 A3 2A A2 00  C5 0E 09 07 01 00 AE 00  |var..*..........|
+00002400  EE 70 F6 00 F0 48 EC 35  06 49 3E 1F EA 1B 9A 38  |.p...H.5.I>....8|
+00002410  08 00 14 1B 03 00 <b>50 57  46</b> 00 C0 3D 57 0D 44 1B  |......<b>PWF</b>..=W.D.|
+00002420  22 1B F0 48 9A 38 06 00  2A 1B 00 00 00 00 A3 2A  |"..H.8..*......*|
+00002430  A2 00 C5 0E 09 07 01 00  AE 00 EE 70 F6 00 06 49  |...........p...I|
+00002440  3E 1F EA 1B 9A 38 0A 00  4A 1B 04 00 <b>56 4F 4C 54</b>  |>....8..J...<b>VOLT</b>|
+</code></pre>
+<p>Chaque commande y est précédée de sa longueur (<code>03 00</code> pour VAR et PWF) et suivie des mêmes octets <code>C0 3D 57 0D</code>. L’ordre WATT, VAR, PWF, VOLT, AMP est celui des touches de la façade (W, Var, PF, V, A), mais la touche est marquée « PF » et le manuel documente une commande <code>COS</code> : ni l’une ni l’autre ne menait à PWF.</p>
+<p>J’ai <a href="https://github.com/fqueze/serial-power-profiling/commit/98e6ab1" target="_blank" rel="noopener">ajouté</a> la commande <code>PWF</code> au logiciel, et ça fonctionne !</p>
+<h2>Les limites de l’appareil</h2>
+<p>J’ai ensuite vérifié la qualité des données produites, et la fréquence d’échantillonnage maximum. Interroger l’appareil en boucle aussi vite que possible ne donne pas plus de mesures que son mode d’envoi automatique <code>MA1</code>, qui envoie environ une mesure toutes les 470 ms, soit environ 2 Hz.</p>
+<p>Des <a href="https://combien-consomme.fr/posts/mesurer-la-consommation-avec-un-wattmetre-de-laboratoire-isw8001/#:~:text=Les%20limites%C2%A0%3A%20art%C3%A9facts%20de%20mesure" target="_blank" rel="noopener">mesures longues</a> ont montré deux défauts : une mesure trop basse exactement tous les 500 échantillons, et des pics aberrants, jusqu’à presque 180 A, à chaque changement automatique de calibre. Bloquer le calibre depuis l’interface web fait disparaître ces pics.</p>
+<h2>Le code</h2>
+<p>Le code est sur GitHub : <a href="https://github.com/fqueze/serial-power-profiling" target="_blank" rel="noopener">serial-power-profiling</a>, et il sera possible d’y ajouter plus tard le support d’autres wattmètres prévus pour communiquer avec un ordinateur par un port série.</p>
+</div>
+
+    
+    </div>
+
+
+
+  </div>
+</div> <!-- End #main -->
+
+<div id="sidebar" tabindex="0" role="navigation" aria-label="Menu">
+  <div id="blognav">
+    <div id="search"><h2><label for="q">Search</label></h2><form action="https://duckduckgo.com/" method="get"><fieldset><p><input type="hidden" name="sites" value="blog.queze.net" /><input type="text" size="10" maxlength="255" id="q" name="q" value="" /> <input type="submit" class="submit" value="ok" /></p></fieldset></form></div><div id="topnav"><ul><li class="topnav-home"><a href="/">Home</a><span> - </span></li><li class="topnav-arch"><a href="/archive">Archives</a></li></ul></div><div class="categories"><h2>Categories</h2><ul><li><a href="/category/Mozilla">Mozilla</a></li><li><a href="/category/Voitures-anciennes">Voitures anciennes</a><ul><li><a href="/category/Voitures-anciennes/Ami-6">Ami 6</a></li><li><a href="/category/Voitures-anciennes/BX">BX</a></li></ul></li><li><a href="/category/Wattmetre">Wattmètre</a></li><li><a href="/category/Archives">Archives</a></li><li><a href="/category/Divers">Divers</a></li></ul></div>
+  </div> <!-- End #blognav -->
+
+  <div id="blogextra">
+    
+  </div> <!-- End #blogextra -->
+</div>
+
+
+</div> <!-- End #wrapper -->
+
+<div id="footer">
+  <p>© 2005-2027 Florian Quèze</p>
+</div>
+</div> <!-- End #page -->
+<script src="/public/lightbox.js"></script>
+</body>
+</html>
