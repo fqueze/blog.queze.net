@@ -37,6 +37,22 @@ export default function (eleventyConfig) {
     };
   });
 
+  // French posts: no line break inside « quotes » or before ! ? : ;, curly
+  // apostrophes and real ellipses.
+  eleventyConfig.amendLibrary('md', md => {
+    md.core.ruler.push('french_typography', ({ tokens, env }) => {
+      if (env.lang != 'fr') return;
+      for (const { children } of tokens)
+        for (const token of children ?? [])
+          if (token.type == 'text')
+            token.content = token.content
+              .replace(/ (?=[!?:;»])/g, '\u00a0')
+              .replace(/« /g, '«\u00a0')
+              .replace(/(?<=[\p{L}\d])'/gu, '’')
+              .replace(/\.\.\./g, '…');
+    });
+  });
+
   // {% post My-other-post some text %} links 'some text' to posts/<date>-My-other-post.md,
   // with the post's title as tooltip; {% post My-other-post %} is just its URL.
   eleventyConfig.addLiquidTag('post', () => ({
